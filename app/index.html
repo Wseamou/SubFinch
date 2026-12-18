@@ -1,0 +1,918 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PantherSub</title>
+<!--
+  PantherSub 前端模板 · Docker 发行版
+  备注约定：
+    [UI-xx] 改动编号（做了什么、为什么、怎么验证）。
+    [BE]    读取「可选」后端字段。后端没提供时界面显示「未知 / 未同步」或保持原样，不做任何推算。
+  CSRF_TOKEN 仍是占位符，由服务器输出模板时替换（与原版相同）。本文件不含演示数据或 mockAPI。
+-->
+<style>
+/* PantherSub v3 · 工具化外观：纸色底 + 墨色字，黑色侧栏，小圆角，无阴影，无胶囊标签，数字等宽 */
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{--bg:#f4f3ef;--p:#fbfaf7;--edge:#dfddd6;--line:#cbc8bf;--ink:#1b1b19;--dim:#63615a;--soft:#ebe9e3;--a:#1b1b19;--side:208px;
+--sbg:#151514;--sink:#ecebe6;--sdim:#94928b;--sedge:#2a2927;--shi:#ffffff14;
+--primary:#1b1b19;--primary-ink:#f4f3ef;--primary-h:#000;
+--ok:#2e6b3d;--ok-bg:#e3eee3;--info:#2b4fa3;--info-bg:#e4e9f5;--warn:#8a5207;--warn-bg:#f6ead3;--bad:#b0271d;--bad-bg:#f7e1de;--run:#0e6480;--run-bg:#dcebef;--wait:#63615a;--wait-bg:#ebe9e3;
+--mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+margin:0;color:var(--ink);background:var(--bg);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+body.dark{color-scheme:dark;--bg:#131312;--p:#1a1a18;--edge:#2c2b28;--line:#3d3c37;--ink:#ebe9e3;--dim:#9e9c94;--soft:#24231f;--a:#ebe9e3;
+--sbg:#0c0c0b;--sedge:#242320;
+--primary:#ebe9e3;--primary-ink:#131312;--primary-h:#fff;
+--ok:#84c695;--ok-bg:#1d2b20;--info:#97b2f2;--info-bg:#1c2335;--warn:#e6b264;--warn-bg:#33270f;--bad:#ff8c80;--bad-bg:#3a1c19;--run:#76c5dc;--run-bg:#16292f;--wait:#9e9c94;--wait-bg:#24231f}
+button,input,select,a{color:inherit;font:inherit}
+button,a{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;background:none;text-decoration:none;padding:7px 10px;border-radius:3px}
+button:hover,a:hover{background:var(--soft)}button:disabled{opacity:.5;cursor:default}
+input:not([type=checkbox]):not([type=radio]){border:1px solid var(--edge);padding:9px 11px;border-radius:3px;background:var(--p);width:100%}input{accent-color:var(--ink)}
+input:not([type=checkbox]):not([type=radio]):focus{border-color:var(--ink)}
+:focus{outline:none}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+svg{height:17px;width:17px;flex:none;vertical-align:middle}
+.bar,.flex,header,.mini{display:flex;align-items:center;gap:12px}.bar,header{justify-content:space-between}.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* 侧栏 */
+aside{position:fixed;inset:0 auto 0 0;width:var(--side);background:var(--sbg);color:var(--sink);border-right:1px solid var(--sedge);padding:0 10px 14px;display:flex;flex-direction:column;overflow:auto;z-index:6}
+.brand{min-height:56px;margin:0 -10px 8px;padding:0 18px;gap:10px;font-size:13px;font-weight:700;letter-spacing:.16em;border-bottom:1px solid var(--sedge);white-space:nowrap}
+.brand svg{width:22px;height:22px}.brand b{font-weight:400;color:var(--sdim)}
+aside button,aside a{justify-content:flex-start;width:100%;padding:8px 10px;gap:11px;color:var(--sdim);font-weight:500;margin:1px 0;white-space:nowrap;position:relative}
+aside button:hover,aside a:hover{background:var(--shi);color:var(--sink)}
+aside .on{color:#fff;background:var(--shi);font-weight:600}
+aside .on:before{content:'';position:absolute;left:-10px;top:8px;bottom:8px;width:2px;background:#fff}
+aside .count{margin-left:auto}aside .count:not(.bad){background:var(--shi);color:var(--sink)}
+aside small{display:block;margin:22px 10px 6px;font-size:11px;color:#77756e;letter-spacing:.08em}
+aside footer{margin-top:auto;padding-top:24px}
+aside .mini{border-top:1px solid var(--sedge);padding:12px 10px 0;gap:10px;font-size:12px;color:var(--sink)}
+aside footer small{margin:0;letter-spacing:0;color:var(--sdim);font:11px/1.5 var(--mono)}
+small,p,.muted{color:var(--dim);font-size:13px}small{font-size:12px}
+.square{display:none}
+.shell{margin-left:var(--side)}#navClose{display:none}
+/* 顶栏 */
+header{background:var(--bg);padding:0 32px;height:56px;border-bottom:1px solid var(--edge)}
+.search{width:min(320px,34vw);position:relative;margin-right:auto}.search svg{position:absolute;left:10px;top:9px;width:16px;height:16px;color:var(--dim)}.search input[type=search]{padding:7px 12px 7px 33px;font-size:13px}
+.live{display:inline-flex;align-items:center;gap:8px;font:12px var(--mono);color:var(--dim)}.live:empty{display:none}
+main{max-width:1440px;padding:26px 32px 56px;margin:auto}
+h1,h2,h3,p{margin:0}h1{font-size:22px;font-weight:700;letter-spacing:.01em}h2{font-size:14px;font-weight:700}h3{font-size:14px}
+.bar p{margin-top:3px}
+.primary{background:var(--primary);color:var(--primary-ink);font-weight:600;padding:8px 14px}.primary:hover{background:var(--primary-h)}
+.outline{border:1px solid var(--line);background:transparent}.outline:hover{border-color:var(--ink);background:transparent}
+.link{color:var(--ink);font-size:13px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;padding:4px 2px}.link:hover{background:none;text-decoration-color:currentColor}
+/* 状态：只用文字颜色和一个小方块，不用底色胶囊 */
+.ok{--t:var(--ok)}.info{--t:var(--info)}.warn{--t:var(--warn)}.bad{--t:var(--bad)}.run{--t:var(--run)}.wait,.neutral{--t:var(--wait)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--t,var(--dim));white-space:nowrap}
+.dot:before,.mk{content:'';display:inline-block;width:7px;height:7px;background:var(--t,var(--dim));flex:none}
+.tag{display:inline-flex;align-items:center;font-size:11px;line-height:18px;padding:0 5px;border:1px solid var(--line);border-radius:2px;color:var(--t,var(--dim));white-space:nowrap}
+.count{display:inline-grid;place-items:center;min-width:20px;height:18px;padding:0 5px;border-radius:2px;font:600 11px/1 var(--mono);background:var(--soft);color:var(--ink)}
+.count.bad{background:var(--bad);color:var(--bg)}.err{color:var(--bad)}
+.panel{background:var(--p);border:1px solid var(--edge);border-radius:4px;min-width:0;overflow:hidden}
+.pad{padding:16px 18px}.mt{margin-top:18px}.empty{padding:36px 20px;text-align:center;color:var(--dim)}.empty p{margin-bottom:12px}
+/* 工作台 */
+.health{display:flex;flex-wrap:wrap;align-items:center;margin-top:18px;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}
+.hi{display:inline-flex;align-items:center;justify-content:flex-start;gap:8px;padding:10px 18px 10px 0;margin-right:18px;border-right:1px solid var(--edge);border-radius:0;text-align:left;font-size:13px}
+.hi:hover{background:none}button.hi:hover b{text-decoration:underline;text-underline-offset:3px}
+.hi b{font-weight:600}.hi small{font-size:12px}
+.health .when{margin-left:auto;font:12px var(--mono);color:var(--dim)}
+.flow{margin-top:18px}
+.stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}
+.stage{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:13px 16px 12px;margin:-1px 0 0 -1px;border-radius:0;border-left:1px solid var(--edge);border-top:1px solid var(--edge);text-align:left}
+.stage b{font:600 26px/1.05 var(--mono);font-variant-numeric:tabular-nums}
+.stage span{font-size:12px;color:var(--dim)}
+.stage.zero b{color:var(--line)}
+.stage.cut{border-left:3px double var(--line)}
+.stage:hover span{color:var(--ink)}
+.board{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;margin-top:18px;align-items:start}
+.stack{display:grid;gap:18px;min-width:0}
+.sh{display:flex;align-items:center;gap:10px;padding:12px 18px}.sh h2{display:flex;align-items:center;gap:8px}.sh .link,.sh small{margin-left:auto}
+.arow{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:11px 18px;border-top:1px solid var(--edge)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.clear{display:flex;align-items:center;gap:10px;padding:18px;border-top:1px solid var(--edge);color:var(--dim);font-size:13px}
+.strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(160px,200px);gap:14px;overflow-x:auto;padding:2px 18px 16px}
+.tile{display:block;padding:0;text-align:left;min-width:0;border-radius:0}.tile:hover{background:none}.tile:hover .cap{text-decoration:underline;text-underline-offset:3px}.tile .thumb{width:100%}
+.cap{display:block;margin-top:6px;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 列表 */
+.row{display:flex;align-items:center;padding:11px 18px;border-top:1px solid var(--edge);gap:16px}.row:hover{background:var(--bg)}
+.row .state{display:flex;align-items:center;gap:12px}
+.thumb{position:relative;overflow:hidden;width:112px;aspect-ratio:16/9;flex:none;display:grid;place-items:center;background:#262624;color:#d9d7d0;border-radius:2px;padding:0}
+.thumb:hover{background:#30302d}.thumb img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.thumb .q{position:absolute;right:4px;bottom:4px;font:600 10px/1 var(--mono);background:#000000c7;color:#fff;padding:2px 4px;border-radius:1px}
+.thumb .st{font-size:11px;padding:0 6px;text-align:center;letter-spacing:.04em}
+.tools{display:flex;align-items:center;gap:2px}.tools>*{color:var(--dim);padding:7px}.tools>*:hover{color:var(--ink)}.tools>.link{color:var(--ink);white-space:nowrap}.grid .tools>.link{display:none}
+.textbtn{padding:0;text-align:left;font-weight:600;display:block;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;border-radius:0}.textbtn:hover{background:none;text-decoration:underline;text-underline-offset:3px}
+.meta{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.steps{display:flex;gap:2px;margin-top:7px;max-width:220px}.steps i{flex:1;height:3px;background:var(--edge)}
+.steps .done{background:var(--ink)}.steps .now{background:var(--run)}.steps .bad{background:var(--bad)}.steps .warn{background:var(--warn)}.steps .wait{background:var(--wait)}
+.steps .unk{background:repeating-linear-gradient(90deg,var(--dim) 0 2px,transparent 2px 5px)}
+.steplist{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0;padding:0;list-style:none}
+.steplist li{padding:1px 7px;border:1px solid var(--edge);border-radius:2px;font-size:12px;color:var(--dim)}
+.steplist .done{color:var(--ink);border-color:var(--line)}.steplist .now{color:var(--run);border-color:currentColor}.steplist .bad{color:var(--bad);border-color:currentColor}.steplist .warn{color:var(--warn);border-color:currentColor}.steplist .wait{color:var(--wait)}
+.filters{display:flex;flex-wrap:wrap;gap:0 2px;margin-top:18px;align-items:center;border-bottom:1px solid var(--edge)}
+.filters button{font-size:13px;color:var(--dim);border-radius:0;padding:8px 10px;margin-bottom:-1px;border-bottom:2px solid transparent}
+.filters button:hover{background:none;color:var(--ink)}
+.filters button.on{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+.filters .count{height:16px;min-width:16px;font-size:10px;padding:0 4px}
+.filters .outline{border:1px solid var(--line);border-radius:3px;padding:4px 9px;margin-bottom:6px;font-size:12px}.filters .outline svg{width:14px;height:14px}
+.filters .outline.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:500}
+.grid{display:grid;gap:14px;margin:18px 0;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.grid article{display:flex;flex-direction:column}.grid .thumb{width:100%;border-radius:0}
+.grid .pad{display:flex;flex-direction:column;gap:4px;flex:1;padding:12px}.grid .state{margin-top:auto;padding-top:8px;display:flex;justify-content:space-between;align-items:center}
+.grid .meta{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.gh{display:flex;align-items:center;gap:8px;padding:8px 18px;border-top:1px solid var(--edge);background:var(--bg)}.gh:first-child{border-top:0}.gh h2{font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--dim)}
+/* 频道 */
+.chan{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,2fr) minmax(0,2fr);align-items:stretch;border-top:1px solid var(--edge)}.chan:first-child{border-top:0}
+.chan h3{display:flex;align-items:center;gap:8px;min-width:0;padding:14px 18px;font:600 13px var(--mono)}
+.sub{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:3px 10px;align-items:center;padding:12px 16px;border-left:1px solid var(--edge);min-width:0}
+.sub>b{grid-area:1/1;font-size:12px;font-weight:600;color:var(--dim)}.sub .tags{grid-area:1/2;display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sub>button{grid-area:1/3/3/4;padding:5px 11px;font-size:13px}.sub>small{grid-area:2/1/3/3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub.off{background:var(--bg)}.sub.none{color:var(--dim)}
+/* 弹窗 */
+dialog{background:var(--p);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:22px;width:min(460px,94vw);box-shadow:0 18px 48px #0000002e}
+dialog::backdrop{background:#0b0b0a8c}
+dialog p,dialog form>label,dialog fieldset{display:block;margin:14px 0}dialog input{margin-top:4px}
+.dh{display:flex;align-items:center;justify-content:space-between;gap:12px}.dh h2{font-size:16px}.x{padding:8px;margin:-8px -8px -8px 0;color:var(--dim)}
+.df{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin-top:18px}
+fieldset{border:0;padding:0;min-width:0}legend{font-weight:600;padding:0;margin-bottom:4px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--edge);border-radius:3px;margin:6px 0;cursor:pointer}
+.opt input{margin-top:3px}.opt small{display:block}.opt:has(input:checked){border-color:var(--ink);background:var(--soft)}.opt:has(input:disabled){opacity:.55;cursor:default}
+.note{padding:9px 12px;border-left:3px solid var(--warn);background:var(--warn-bg);color:var(--warn)}
+#viewer{width:min(850px,95vw)}video{width:100%;max-height:58vh;background:#000;border-radius:2px;margin-top:16px}
+.cues{max-height:280px;overflow:auto;margin-top:12px;border:1px solid var(--edge);border-radius:3px}
+.cues button{display:grid;grid-template-columns:76px 1fr;gap:10px;width:100%;text-align:left;justify-content:start;border-radius:0;padding:7px 12px;border-top:1px solid var(--edge)}.cues button:first-child{border-top:0}
+.cues time{color:var(--dim);font:12px var(--mono)}
+#picker{background:var(--p);border:1px solid var(--edge);border-radius:3px;width:100%;padding:10px;color:var(--ink)}
+#error{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 14px;margin-bottom:18px;border-left:3px solid var(--bad);background:var(--bad-bg);color:var(--bad);font-size:14px}
+#error button{margin-left:auto;border:1px solid currentColor}
+body.stale #page .badge,body.stale #page .count,body.stale #page .steps,body.stale #page .mk{filter:grayscale(1)}
+#toasts{position:fixed;right:20px;bottom:20px;display:grid;gap:6px;z-index:30;width:min(420px,calc(100vw - 32px))}
+.toast{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:3px;background:var(--ink);color:var(--bg);box-shadow:0 6px 18px #0000002b;font-size:13px}
+.toast.err{background:var(--bad);color:var(--bg)}.toast button{margin-left:auto;padding:3px 6px;color:inherit;text-decoration:underline}.toast button:hover{background:#ffffff26}
+#veil{display:none}
+body.slim{--side:60px}.slim aside span:not(.square),.slim aside small{display:none}.slim .brand,.slim aside button,.slim aside a,.slim .mini{justify-content:center;padding-inline:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:1020px){body:not(.slim){--side:184px}.board{grid-template-columns:1fr}.pad{padding:14px}.row{padding:11px 14px;gap:10px}.chan{grid-template-columns:1fr 1fr}.chan h3{grid-column:1/-1;padding-bottom:2px}.chan>div:nth-child(2){border-left:0}.sub{border-top:1px solid var(--edge)}}
+@media(max-width:820px){
+aside{display:none;width:248px}.shell{margin:0}.drawer aside{display:flex}.drawer #veil{display:block;position:fixed;inset:0;background:#0b0b0a8c;z-index:5}
+#navClose{display:inline-flex;position:absolute;right:4px;top:6px;width:auto;padding:12px}
+.live{display:none}.search{width:auto;flex:1;margin:0}header{padding:0 10px;gap:6px}main{padding:16px 14px 40px}h1{font-size:20px}.bar{gap:8px}.flex{gap:6px}.primary{padding:8px 11px}
+.row{display:grid;grid-template-columns:76px minmax(0,1fr);gap:6px 12px;padding:11px 14px}.row .thumb{width:76px;grid-row:1/3}.row .state{grid-column:2;justify-content:space-between}
+.row.file{display:flex;flex-wrap:wrap}.row.file .acts{width:100%;justify-content:flex-start}
+.row .tools a[download]{display:none}.row .thumb:has(.st) .q{display:none}
+.arow{grid-template-columns:auto minmax(0,1fr);padding:11px 14px}.arow .acts{grid-column:1/-1;justify-content:flex-start}
+.hi{width:100%;margin:0;padding:8px 0;border-right:0;border-bottom:1px solid var(--edge)}.health .when{margin:0;width:100%;padding:7px 0}
+.stages{grid-template-columns:repeat(4,minmax(0,1fr))}.stage{padding:10px 12px}.stage b{font-size:22px}.stage.cut{border-left:1px solid var(--edge)}
+.liveJob{grid-template-columns:1fr;padding:10px 14px}.chan{grid-template-columns:1fr}.chan h3{padding:12px 14px 4px}.sub{border-left:0;padding:10px 14px}.chan>div:nth-child(2){border-top:0}
+.tools>*,header>button,header .flex>button,.x{min-width:44px;min-height:44px}
+#viewer{padding:16px}#toasts{left:16px;right:16px;bottom:16px;width:auto}}
+/* PantherSub motion v3 · 只保留功能性动效：弹窗、抽屉、切页淡入、进度条 */
+@keyframes ps-dialog{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes ps-fade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:no-preference){
+ button,a{transition:color .12s,background-color .12s,border-color .12s}
+ dialog[open]{animation:ps-dialog .16s ease-out}
+ dialog[open]::backdrop{animation:ps-fade .14s ease-out}
+ .toast,.cues:not([hidden]),#error:not([hidden]){animation:ps-fade .16s ease-out}
+ .toast.leaving{animation:ps-fade .15s ease-in reverse both;pointer-events:none}
+}
+@media (min-width:821px) and (prefers-reduced-motion:no-preference){
+ aside{transition:width .18s ease-out;overflow-x:hidden}
+ .shell{transition:margin-left .18s ease-out}
+}
+@media (max-width:820px) and (prefers-reduced-motion:no-preference){
+ aside{transform:translateX(-100%);transition:transform .2s ease-out}
+ #veil{opacity:0;position:fixed;inset:0;background:#0b0b0a8c;z-index:5;transition:opacity .18s}
+ .drawer aside{transform:none}
+ .drawer #veil{opacity:1}
+ @supports (transition-behavior:allow-discrete){
+  aside{transition:transform .2s ease-out,display .2s allow-discrete}
+  #veil{transition:opacity .18s,display .18s allow-discrete}
+  body:not(.drawer) :is(aside,#veil){pointer-events:none}
+  @starting-style{.drawer aside{transform:translateX(-100%)}.drawer #veil{opacity:0}}
+ }
+ @supports not (transition-behavior:allow-discrete){
+  @keyframes ps-slide{from{transform:translateX(-100%)}to{transform:none}}
+  .drawer aside{animation:ps-slide .2s ease-out}
+  .drawer #veil{animation:ps-fade .18s ease-out}
+ }
+}
+/* 当前环节独立计量，不把六个步骤假定为等时。 */
+.liveJob{display:grid;grid-template-columns:minmax(140px,1fr) minmax(0,2fr);gap:4px 18px;align-items:center;padding:9px 18px;border-top:1px solid var(--edge)}
+.liveJob .meter{margin:0}.liveJob .meterLine{margin-bottom:4px}
+.meter{margin:7px 0 2px;font-size:12px}
+.row .meter{max-width:420px}
+.meterLine{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;margin-bottom:5px}
+.meterLine strong{font:600 12px var(--mono);color:var(--run)}
+.meterLine span{color:var(--dim);margin-left:auto}
+.track{height:3px;background:var(--edge);overflow:hidden}
+.track i{display:block;height:100%;background:var(--run);transform-origin:left}
+.track.busy i{width:30%}
+.stale .meter{filter:grayscale(1)}
+@media(prefers-reduced-motion:no-preference){
+ .track:not(.busy) i{transition:transform .6s ease-out}
+ .track.busy i{animation:ps-scan 1.6s ease-in-out infinite alternate}
+ .stale .track i{animation:none}
+}
+@keyframes ps-scan{to{transform:translateX(233%)}}
+.decision{display:grid;grid-template-columns:84px minmax(0,1fr) auto;align-items:baseline;gap:10px;padding:16px 18px}
+.decision+.decision{border-top:1px solid var(--edge)}
+.original{display:block;font-weight:600;padding:0}.original:hover{background:none;text-decoration:underline}
+.decision small{display:block;margin:4px 0}.decision p{color:var(--ink)}
+.chan h3{flex-wrap:wrap}.chan h3 .grow{flex:1 0 auto;max-width:100%}
+.stage.zero b{color:var(--dim);font-weight:400}
+@media(min-width:821px){.stages{grid-template-columns:repeat(8,minmax(0,1fr))}.stage{padding-inline:clamp(8px,1vw,16px)}}
+@media(max-width:820px){
+ .decision{grid-template-columns:1fr;gap:5px;padding:14px}.decision button{justify-self:start}
+ .liveJob{grid-template-columns:minmax(0,1fr);padding:10px 14px}.bar>.primary{flex-shrink:0}
+ .filters button{padding:9px 7px}.stage{padding:10px 8px}
+}
+</style><body><script>/* [UI-03] 先套主题再渲染，避免深色闪白；没手动选过时跟随系统 */(function(){var t;try{t=localStorage.theme}catch(e){}document.body.className=(t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)?'dark':''})()</script>
+<div id="veil" onclick="drawer(false)"></div><aside id="side" aria-label="主导航"></aside>
+<div class="shell"><header><div class="flex"><button id="menu" onclick="drawer()" aria-controls="side" aria-expanded="true"></button><span class="live" id="liveState"></span></div><div class="search" id="lookup"><input type="search" id="find" aria-label="搜索标题、频道或状态" placeholder="搜索标题、频道或状态"></div><button id="mode" onclick="theme()"></button></header>
+<main><div id="error" role="alert" hidden></div><div id="page"><p>正在连接服务器…</p></div></main></div>
+<div id="toasts" aria-live="polite"></div>
+<dialog id="viewer" aria-labelledby="vTitle"></dialog>
+<!-- [UI-12] 通用确认框，替代原生 confirm() -->
+<dialog id="ask" aria-labelledby="askT"><form method="dialog"><h2 id="askT"></h2><p id="askB"></p><div class="df"><button value="no">取消</button><button value="ok" class="primary" id="askOk">确定</button></div></form></dialog>
+<!-- [UI-11] 添加频道：修正错字「已获获取」；类型旁写明画质规则；「处理方式」改为单选，仍按原字段 rights / live 提交；错误显示在弹窗内且不清空已填内容 -->
+<dialog id="dlg" aria-labelledby="dlgT"><form id="form"><div class="dh"><h2 id="dlgT">添加监控频道</h2><button type="button" class="x" aria-label="关闭" onclick="$('dlg').close()"></button></div>
+<p>首次检查只记录频道里已有的视频，不处理旧视频。</p>
+<label>YouTube 频道主页链接<input type="url" name="url" required placeholder="https://www.youtube.com/@频道名"></label>
+<fieldset><legend>监控类型</legend><label class="opt"><input type="checkbox" name="videos" checked><span>Vlog<small>只做原生 4K</small></span></label><label class="opt"><input type="checkbox" name="shorts" checked><span>Shorts<small>取最高画质</small></span></label></fieldset>
+<fieldset><legend>处理方式</legend><label class="opt" id="optWatch"><input type="radio" name="mode" value="watch"><span>只监控<small>记录新视频，不自动制作</small></span></label><label class="opt"><input type="radio" name="mode" value="make"><span>自动制作字幕版<small>我已获得下载和翻译授权</small></span></label><label class="opt"><input type="radio" name="mode" value="live" id="live"><span>自动制作并投稿到 B 站<small id="hint"></small></span></label></fieldset>
+<p id="formErr" class="err" role="alert"></p>
+<div class="df"><button type="button" onclick="$('dlg').close()">取消</button><button class="primary" id="saveCh">保存频道</button></div></form></dialog>
+<!-- [UI-17] 模型设置仍在「设置」里（不放回工作台）：预置列表标注「未验证」；「重启后需重新设置」从小字提到显眼位置 -->
+<dialog id="aiDlg" aria-labelledby="aiT"><form id="aiForm" autocomplete="off"><div class="dh"><h2 id="aiT">选择 AI 模型</h2><span class="badge">Google Gemini</span></div>
+<p id="activeModel"></p>
+<label>官方 API Key<input style="display:block;width:100%" type="password" autocomplete="new-password" id="secret"></label>
+<div class="bar"><label for="picker">选择模型</label><button type="button" id="fetchModels" class="link">获取可用模型</button></div>
+<select id="picker"></select>
+<label id="customWrap" hidden>自定义模型 ID<input style="display:block;width:100%" id="model" placeholder="gemini-…" maxlength="103"></label>
+<p id="aiStatus" role="status"></p><p class="note">临时切换的模型会在服务重启后恢复为服务器配置；切换后按新模型计费。</p><small>验证只查询 Google 的模型信息，不发送视频。请选择支持音频和 JSON 的模型。</small>
+<div class="df"><button type="button" onclick="$('aiDlg').close()">取消</button><button id="saveAI" class="primary">验证并启用</button></div></form></dialog>
+<!-- [UI-17] B站账号：统一关闭按钮；按钮右对齐；预检按钮写明不上传 -->
+<dialog id="bili" aria-labelledby="bT"><div class="dh"><h2 id="bT">B站账号</h2><button class="x" aria-label="关闭" onclick="$('bili').close()"></button></div>
+<p id="bState" role="status">正在检查…</p><img id="bQr" alt="B站登录二维码" hidden style="width:240px;max-width:100%;image-rendering:pixelated;margin:0 auto;border:10px solid white">
+<p id="bMsg" role="status"></p><div class="df"><button id="bCheck" class="outline" onclick="bAction('check')">检查投稿配置（不上传）</button><button id="bScan" class="primary" onclick="bAction('start')">生成登录二维码</button></div>
+<p id="bResult" role="status"></p><small>通过第三方 biliup 登录，凭据保存在服务器。验证手机上的登录请求后再确认。扫码不会开启投稿。关闭窗口将取消待扫码请求。</small></dialog>
+<script>
+/* ============================================================
+   PantherSub 前端 · 评审修订版
+   [UI-xx] = 改动编号，详见 CHANGES.md
+   [BE]    = 读取「可选」后端字段；后端没给时显示「未知 / 未同步」，不做推算
+   本文件不含演示数据或 mockAPI（离线预览由单独的构建脚本注入）
+   ============================================================ */
+const $=id=>document.getElementById(id)
+// [UI-19] 同时转义引号：这些字符串也会被拼进属性值（原版只转义 & < >）
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
+const H={'X-Token':'CSRF_TOKEN'},bHeaders={'X-Token':'CSRF_TOKEN','Content-Type':'application/json'}
+// [UI-09] B 站创作中心入口；如需直达「稿件管理」，把地址换成对应页面
+const CREATOR_URL='https://member.bilibili.com/platform/home'
+
+/* ---------- [UI-12] 操作反馈：toast / 忙碌按钮 / 确认框 ---------- */
+function toast(msg,{err=false,act,label='查看'}={}){
+ const t=document.createElement('div');t.className='toast'+(err?' err':'');if(err)t.setAttribute('role','alert')
+ t.append(msg)
+ if(act){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{t.remove();act()};t.append(b)}
+ $('toasts').append(t);setTimeout(()=>{
+  if(!t.isConnected||reduced.matches)return t.remove()
+  t.classList.add('leaving');setTimeout(()=>t.remove(),170)
+ },err?9000:5000)
+}
+// 请求期间禁用按钮并显示「处理中…」，防止双击重复提交
+async function busy(btn,fn){
+ if(btn?.disabled)return {ok:false}
+ const old=btn?.innerHTML
+ if(btn){btn.disabled=true;btn.textContent='处理中…'}
+ try{return await fn()}finally{if(btn?.isConnected){btn.disabled=false;btn.innerHTML=old}}
+}
+function ask(title,body,ok='确定'){
+ const d=$('ask');$('askT').textContent=title;$('askB').textContent=body;$('askOk').textContent=ok;d.returnValue='';d.showModal()
+ return new Promise(r=>d.addEventListener('close',()=>r(d.returnValue==='ok'),{once:true}))
+}
+/* [UI-12] 统一提交：同一操作进行中时忽略重复点击（原版暂停按钮双击会切两次 = 没切）；
+   网络错误也有提示（原版 send() 没有 catch，断线时点按钮毫无反应）；返回 {ok,msg}，不再 alert() */
+const inflight=new Set()
+async function send(body,{key=JSON.stringify(body),quiet=false}={}){
+ if(inflight.has(key))return {ok:false,msg:'正在处理，请稍候'}
+ inflight.add(key)
+ try{
+  const r=await fetch('/api',{method:'POST',headers:H,body:JSON.stringify(body)})
+  if(!r.ok){const msg=(await r.text())||'操作失败，请稍后重试';if(!quiet)toast(msg,{err:true});return {ok:false,msg}}
+  refresh();return {ok:true}
+ }catch{const msg='无法连接服务器，操作没有完成';if(!quiet)toast(msg,{err:true});return {ok:false,msg}}
+ finally{inflight.delete(key)}
+}
+
+/* ---------- [UI-11] 添加频道 ---------- */
+const handleOf=u=>u.match(/youtube\.com\/(@[^/?#]+)/)?.[1]||u
+function setMode(v){for(const r of $('form').elements.mode)r.checked=r.value===v}
+function syncForm(){
+ if(!data)return
+ const mode=$('form').elements.mode.value
+ $('optWatch').hidden=!data.watch_enabled            // 原逻辑：watch_enabled 为否时必须勾授权，不能只监控
+ $('live').disabled=!data.live                       // 原逻辑：投稿服务未启用时不能选自动投稿
+ $('hint').textContent=data.live?'我已获得下载、翻译和转载授权。提交成功不等于审核通过。':'投稿服务未启用，成片将保存在服务器。'
+ if($('dlg').open)return
+ if(mode==='live'&&!data.live||mode==='watch'&&!data.watch_enabled)setMode('')
+ if(!$('form').elements.mode.value&&data.watch_enabled)setMode('watch')   // 与原版默认一致：不勾授权 = 只监控
+}
+function openAdd(){$('formErr').textContent='';syncForm();$('dlg').showModal()}
+$('form').onsubmit=async e=>{
+ e.preventDefault()
+ const f=e.target.elements,err=$('formErr'),mode=f.mode.value
+ err.textContent=''
+ if(!f.videos.checked&&!f.shorts.checked)return err.textContent='请至少选择一种类型：Vlog 或 Shorts。'
+ if(!mode)return err.textContent='请选择处理方式。'
+ // 提交字段与原版完全相同：rights = 已获授权、自动制作；live = 自动投稿
+ const body={op:'add',url:f.url.value.trim(),rights:mode!=='watch',videos:f.videos.checked,shorts:f.shorts.checked,live:mode==='live'}
+ const canonical=body.url.replace(/^https?:\/\/(www\.)?/i,'').replace(/\/(videos|shorts)\/?$|\/$/i,'').toLowerCase()
+ const dup=['videos','shorts'].filter(k=>body[k]&&channels.some(c=>c.url.toLowerCase()==='https://www.'+canonical+'/'+k))
+ if(dup.length)return err.textContent='该频道的 '+dup.map(k=>k==='videos'?'Vlog':'Shorts').join('、')+' 已添加，请只勾选未添加的栏目。'
+ const r=await busy($('saveCh'),()=>send(body,{key:'add',quiet:true}))
+ if(!r.ok)return err.textContent=r.msg            // 失败：弹窗不关、已填内容不清空（原版请求返回前就 reset() 了）
+ $('dlg').close();e.target.reset();syncForm()
+ toast('已添加 '+handleOf(body.url)+'（'+[body.videos&&'Vlog',body.shorts&&'Shorts'].filter(Boolean).join('、')+'），等待首次检查')
+}
+
+/* ---------- B站账号（流程不变；[UI-17] 文案；补上异常处理） ---------- */
+let bTimer,bURL
+function clearQR(){if(bURL)URL.revokeObjectURL(bURL);bURL=null;$('bQr').hidden=true;$('bQr').removeAttribute('src')}
+async function bRefresh(){
+ clearTimeout(bTimer)
+ try{
+ const r=await fetch('/bili/status',{headers:bHeaders});if(!r.ok)throw Error()
+ const s=await r.json()
+ if(!$('bili').open)return
+ $('bState').textContent=(s.installed?'biliup 已安装':'未安装 biliup')+' · '+(s.saved?'凭据已保存（未验证有效期）':'尚未绑定')
+ $('bMsg').textContent=s.message||''
+ $('bScan').disabled=s.running||!s.installed
+ $('bScan').textContent=s.running?'等待确认…':s.saved?'重新扫码':'生成登录二维码'
+ if(!s.qr)clearQR()
+ if(s.qr&&!bURL){const q=await fetch('/bili/qr',{headers:bHeaders});if(q.ok&&$('bili').open){bURL=URL.createObjectURL(await q.blob());$('bQr').src=bURL;$('bQr').hidden=false}}
+ if(s.running&&$('bili').open)bTimer=setTimeout(bRefresh,1200)
+ }catch{$('bState').textContent='无法连接服务器，请稍后重试'}
+}
+async function bAction(op){
+ try{
+ const r=await fetch('/api',{method:'POST',headers:bHeaders,body:JSON.stringify({op:'bili_'+op})})
+ if(!r.ok){$('bResult').textContent=await r.text();return}
+ if(op==='check'){const a=await r.json();$('bResult').textContent='检查完成：投稿参数兼容 · '+(a.saved?'凭据存在':'未绑定')+' · 自动投稿'+(a.live?'已开启':'已关闭')+'。没有上传任何视频。'}
+ if(op==='start'){$('bResult').textContent='';clearQR()}
+ if(op!=='stop')bRefresh()
+ }catch{if(op!=='stop')$('bResult').textContent='无法连接服务器，请稍后重试'}
+}
+function openBili(){$('bResult').textContent='';$('bili').showModal();bRefresh()}
+$('bili').onclose=()=>{clearTimeout(bTimer);clearQR();bAction('stop')}
+
+/* ---------- 模型设置（流程不变；[UI-17] 预置列表标注「未验证」，成功后提示） ---------- */
+function optionsFor(ids,current,verified){
+ const picker=$('picker');picker.replaceChildren()
+ const g=document.createElement('optgroup');g.label=verified?'Google 返回的可用模型':'预置列表（未验证，可点「获取可用模型」核实）'
+ for(const id of new Set([current,...ids].filter(Boolean)))g.append(new Option(id+(id===data.model&&data.ai?'  ·  当前':''),id))
+ picker.append(g);picker.add(new Option('自定义模型 ID…',''))
+ picker.value=current||ids[0]||'';syncModel()
+}
+function syncModel(){const v=$('picker').value;$('customWrap').hidden=!!v;$('model').required=!v;$('model').value=v;$('aiStatus').textContent=''}
+$('picker').onchange=syncModel
+function openModels(){
+ if(!data)return
+ const canReuse=!!(data.model_switch&&data.ai)
+ $('activeModel').textContent=data.ai?'正在使用：'+data.model:'尚未启用模型'
+ $('secret').required=!canReuse
+ $('secret').placeholder=canReuse?'留空沿用当前密钥':data.ai?'当前会话切换模型需重新输入密钥':'输入官方 API Key'
+ $('fetchModels').hidden=!data.model_switch
+ optionsFor(['gemini-3.6-flash','gemini-4-hydrogen','gemini-4-neon','gemini-4-carbon'],data.model,false)
+ $('aiDlg').showModal()
+}
+$('fetchModels').onclick=async()=>{
+ const key=$('secret').value.trim()
+ if(!key&&$('secret').required)return $('secret').reportValidity()
+ $('fetchModels').disabled=$('saveAI').disabled=true
+ $('aiStatus').textContent='正在查询 Google…'
+ try{
+  const r=await fetch('/api',{method:'POST',headers:bHeaders,body:JSON.stringify({op:'models',key})})
+  if(!r.ok){$('aiStatus').textContent=await r.text();return}
+  const ids=(await r.json()).models
+  optionsFor(ids,data.model,true)
+  $('aiStatus').textContent='返回 '+ids.length+' 个生成模型，实际音频支持以试译为准。'
+ }catch{$('aiStatus').textContent='无法查询，请稍后重试'}
+ finally{$('fetchModels').disabled=$('saveAI').disabled=false}
+}
+$('aiDlg').onclose=()=>{$('secret').value='';$('aiStatus').textContent=''}
+$('aiForm').onsubmit=async e=>{
+ e.preventDefault();const m=$('model').value
+ $('aiStatus').textContent='正在向 Google 验证模型…';$('saveAI').disabled=true
+ try{
+ const r=await fetch('/api',{method:'POST',headers:H,body:JSON.stringify({op:'configure',key:$('secret').value,model:m})})
+ if(!r.ok){$('aiStatus').textContent=await r.text();return}
+ $('aiDlg').close();refresh();toast('已切换到 '+m+'。服务重启后将恢复默认配置。')
+ }catch{$('aiStatus').textContent='无法连接服务器'}finally{$('saveAI').disabled=false}
+}
+
+/* ---------- 操作：本地素材 [UI-20] / 重试 / 暂停恢复 [UI-10] ---------- */
+let channels=[],files=[],asr
+async function localFile(i,preview,btn){
+ const name=files[i],what=asr==='whisper'?'识别文本':'音频和识别文本'
+ const ok=await ask(preview?'试译首分钟':'翻译全片','将把「'+name+'」'+(preview?'前 1 分钟的':'全片的')+what+'发送给 Gemini（'+(data.model||'当前模型')+'），会使用付费额度。',preview?'开始试译':'开始翻译')
+ if(!ok)return
+ const r=await busy(btn,()=>send({op:'local',name,preview},{key:'local:'+name+':'+preview}))
+ if(r.ok)toast('已加入队列：'+name,{act:()=>go('queue'),label:'查看任务队列'})
+}
+async function demoSample(btn){const r=await busy(btn,()=>send({op:'demo'}));if(r.ok)toast('已提交生成样片请求',{act:()=>go('queue'),label:'查看任务队列'})}
+async function retry(n,btn){
+ const x=data.jobs[n]
+ if(!await ask('重新处理这条任务？','会复用已有文件，可能再次调用 Gemini 并产生费用。自动投稿频道制作成功后会继续投稿。','重新处理'))return
+ const r=await busy(btn,()=>send({op:'retry',vid:x.vid},{key:'retry:'+x.vid}))
+ if(r.ok){if($('viewer').open)$('viewer').close();toast('已重新排队：'+x.title)}
+}
+async function toggleCh(i,btn){
+ const c=channels[i],name=handleKey(c.url)+' · '+kindOf(c.url),pausing=c.active
+ // 备注：恢复后是否补做暂停期间发布的视频取决于后端；确认后可把结论补进下面的说明（见 CHANGES.md UI-10 待确认）
+ if(pausing&&!await ask('暂停监控 '+name+'？','暂停期间不检查新视频，已开始的任务不会中止。恢复后可能处理暂停期间的更新。','暂停监控'))return
+ const r=await busy(btn,()=>send({op:'toggle',url:c.url},{key:'toggle:'+c.url}))
+ if(r.ok)toast((pausing?'已暂停 ':'已恢复 ')+name)
+}
+/* ---------- 图标（新增 file / burger / alert） ---------- */
+const icons={
+screen:'M3 4h18l-7 9v6l-4 2v-8z',
+home:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+video:'M3 5h14v14H3zM17 10l5-3v10l-5-3',
+queue:'M8 6h13M8 12h13M8 18h13M3 6h.1M3 12h.1M3 18h.1',
+rss:'M4 4a16 16 0 0 1 16 16M4 11a9 9 0 0 1 9 9M5 18a1 1 0 1 1 0 2a1 1 0 1 1 0-2',
+folder:'M2 6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z',
+send:'M3 10l18-7-7 18-3-8zM11 13L21 3',
+book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+ai:'M10 3Q10 12 2 12Q10 12 10 21Q10 12 18 12Q10 12 10 3M19 3v6m-3-3h6',
+tv:'M3 7h18v13H3zM7 3l4 4m6-4-4 4M8 12v3m8-3v3',
+menu:'M3 4h18v16H3zM9 4v16',find:'M17 17l4 4M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
+moon:'M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11',
+plus:'M12 5v14M5 12h14',next:'M9 6l6 6-6 6',close:'M6 6l12 12M18 6L6 18',
+play:'M6 4l14 8-14 8Z',down:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
+check:'M21 12a9 9 0 1 1-9-9q2 0 4 1M8 11l4 4 9-10',
+clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',
+cc:'M2 5h20v14H2zM10 10H7v4h3m7-4h-3v4h3',
+sun:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+monitor:'M2 4h20v13H2zM12 17v4M8 21h8',
+file:'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6',
+burger:'M4 6h16M4 12h16M4 18h16',
+alert:'M12 8v5m0 4h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'}
+function I(n){return `<svg viewBox="0 0 24 24" fill="${n==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[n]}"/></svg>`}
+
+/* ---------- [UI-02] 状态映射表 ----------
+ 键是后端 state 原文。finished()/task() 仍按原文判断（与原版一致），显示文案、颜色、分组只在这里改。
+   tone  颜色：ok 已制作 / info 已提交 / warn 需人工 / bad 失败 / run 进行中 / wait 等待
+   group 分组：attention 需要你处理 / running 进行中 / submitting 投稿中 / waiting 等待中 / made 已制作 / submitted 已提交
+   done  已完成的步骤数；now 当前步骤下标（STEPS）；mark 当前步骤的颜色；over 为 true 时用 note 代替后端 msg
+ 源码里只出现了下列状态（「排队中」来自原型的重试逻辑）。下载、翻译阶段的真实状态字符串请按后端补进来；
+ 未收录的状态显示原文：以「中」结尾的算进行中（与原版「进行中」口径一致），其余归入「其他」。 */
+const STEPS=['下载','翻译','二次校对','压制','投稿','审核']
+const STAGE_KEYS=['download','translate','proofread','encode','submit']   // [BE] 可选字段 stage / failed_stage 的取值
+const STATES={
+ '下载中':{tone:'run',group:'running',done:0,now:0},
+ '转录翻译中':{tone:'run',group:'running',done:1,now:1},
+ '发现更新':{tone:'wait',group:'waiting',label:'仅监控 · 发现更新',done:0},
+ '单次投稿中':{tone:'run',group:'submitting',done:4,now:4},
+ '排队中':{tone:'wait',group:'running',done:0},
+ '二次校对中':{tone:'run',group:'running',done:2,now:2},
+ '压制中':{tone:'run',group:'running',done:3,now:3},
+ '投稿中':{tone:'run',group:'submitting',done:4,now:4},
+ '等待4K':{tone:'wait',group:'waiting',label:'等待 4K',done:0,now:0,mark:'wait'},
+ '已制作':{tone:'ok',group:'made',done:4},
+ '已提交':{tone:'info',group:'submitted',done:5,over:true,note:'审核结果未同步，请到 B 站创作中心查看'},
+ '需核对':{tone:'warn',group:'attention',done:4,now:4,mark:'warn',over:true,note:'投稿结果不确定。请先到 B 站创作中心确认有没有这条稿件，避免重复投稿。'},
+ '失败':{tone:'bad',group:'attention'},
+ '尺寸异常':{tone:'warn',group:'attention'},
+ '未达4K':{tone:'warn',group:'attention',done:0,now:0,mark:'warn',note:'源视频没有原生 4K，Vlog 不会制作'}
+}
+const REVIEW={unknown:'审核结果未同步',reviewing:'审核中',approved:'审核已通过',rejected:'被退回'}   // [BE] review_state 的取值
+const stInfo=x=>STATES[x.state]||(String(x.state).endsWith('中')?{tone:'run',group:'running'}:{tone:'wait',group:'other'})
+const grp=x=>stInfo(x).group
+// 下面三个判断与原版口径完全一致，保证各页面列出的任务不变
+const finished=x=>['已制作','需核对','已提交','投稿中','单次投稿中'].includes(x.state)
+const flag=x=>grp(x)==='attention'          // = 原版 ['失败','需核对','尺寸异常','未达4K']
+const task=x=>!finished(x)||x.state==='需核对'||grp(x)==='submitting'
+const chip=(text,tone='')=>`<span class="badge dot ${tone}">${esc(text)}</span>`
+const tag=(text,tone='')=>`<span class="tag ${tone}">${esc(text)}</span>`
+const stChip=x=>chip(stInfo(x).label||x.state,stInfo(x).tone)
+
+/* [UI-02] 说明文字：去掉与状态重复的前缀（原版详情显示「已提交 · 已提交 · 等待平台审核」）；
+   「已提交」不再显示「等待平台审核」——系统并不读取审核结果，这是推断 */
+function noteOf(x){
+ const s=stInfo(x)
+ if(x.state==='已提交'&&x.review_state)return (REVIEW[x.review_state]||x.review_state)+(x.reject_reason?' · '+x.reject_reason:'')   // [BE]
+ if(s.over)return s.note
+ let m=String(x.msg||'')
+ if(m.startsWith(x.state))m=m.slice(x.state.length).replace(/^\s*[·:：]\s*/,'')
+ if(x.state==='失败'){const i=STAGE_KEYS.indexOf(x.failed_stage);m=(i>=0?STEPS[i]+'失败':'失败步骤未知')+(m?' · '+m:'')}   // [BE] failed_stage
+ const st=stay(x)
+ return (m||s.note||'')+(st?' · '+st:'')
+}
+
+/* ---------- [UI-05] 步骤条：只表达映射表能确定的信息；失败步骤、审核结果不知道时显示「未知 / 未同步」 ---------- */
+const SL={done:'完成',now:'进行中',bad:'失败',warn:'需处理',wait:'等待中',unk:'未知','':'未开始'}
+function stepsOf(x){
+ const s=stInfo(x),out=Array(6).fill('')
+ let done=s.done,now=s.now,mark=s.mark||'now'
+ const si=STAGE_KEYS.indexOf(x.stage)                                  // [BE] stage 优先于映射表
+ if(si>=0&&s.group==='running'){done=si;now=si;mark='now'}
+ // 步骤未知时前 5 格画虚线；「审核」格保持「未开始」——只有投稿完成后审核才可能是「未同步」
+ if(x.state==='失败'){const fi=STAGE_KEYS.indexOf(x.failed_stage);if(fi<0)return out.fill('unk',0,5);done=fi;now=fi;mark='bad'}
+ if(done==null)return out.fill('unk',0,5)
+ for(let i=0;i<done;i++)out[i]='done'
+ if(now!=null)out[now]=mark
+ if(done>=5)out[5]={approved:'done',rejected:'bad',reviewing:'now'}[x.review_state]||'unk'   // 审核：没接入前恒为「未同步」
+ return out
+}
+const stepText=(c,i)=>i===5&&c==='unk'?'未同步':SL[c]
+const measuring=x=>['下载中','转录翻译中','二次校对中','压制中','投稿中','单次投稿中'].includes(x.state)
+function remaining(t){
+ if(!Number.isFinite(t)||t<=0)return '估算中…'
+ const h=Math.floor(t/3600),m=Math.floor(t/60)%60,s=t%60
+ return '预计剩余 '+(h?h+' 小时 '+m+' 分':(m?m+' 分 ':'')+s+' 秒')
+}
+function meter(x){
+ if(!measuring(x))return ''
+ return `<div class="meter" data-vid="${esc(x.vid)}"><div class="meterLine"><b></b><strong></strong><span></span></div><div class="track" role="progressbar"><i></i></div></div>`
+}
+function updateMeters(){
+ const byId=new Map(data.jobs.map(x=>[x.vid,x]))
+ for(const el of document.querySelectorAll('.meter')){
+  const x=byId.get(el.dataset.vid)
+  if(!x)continue
+  const p=x.progress||{},label=p.label||x.state,known=Number.isFinite(p.percent)
+  const bar=el.querySelector('.track')
+  const write=(sel,text)=>{const n=el.querySelector(sel);if(n.textContent!==text)n.textContent=text}
+  write('b',label)
+  write('strong',known?p.percent+'%':'')
+  write('span',online===false?'已断开 · 暂停更新':grp(x)==='submitting'?'等待 B 站回执':p.percent===100?'正在收尾':remaining(p.eta))
+  bar.setAttribute('aria-label',label+'进度')
+  bar.classList.toggle('busy',!known)
+  if(known)bar.setAttribute('aria-valuenow',p.percent)
+  else bar.removeAttribute('aria-valuenow')
+  bar.firstChild.style.transform=known?'scaleX('+p.percent/100+')':''
+ }
+ const when=document.querySelector('.health .when')
+ if(when&&lastOk)when.textContent=hhmm(lastOk)+' 更新'+(data.jobs.some(measuring)?' · 每秒刷新':'')
+}
+
+function steps(x,full){
+ const st=stepsOf(x)
+ if(full)return '<ol class="steplist" aria-label="处理流程">'+st.map((c,i)=>`<li class="${c}">${STEPS[i]} · ${stepText(c,i)}</li>`).join('')+'</ol>'
+ return `<span class="steps" role="img" aria-label="流程：${STEPS.map((n,i)=>n+stepText(st[i],i)).join('，')}">${st.map((c,i)=>`<i class="${c}" title="${STEPS[i]}：${stepText(c,i)}"></i>`).join('')}</span>`
+}
+const nowStep=x=>stepsOf(x).indexOf('now')
+
+/* ---------- 频道名 / 类型 [UI-18]：统一叫 Vlog / Shorts（原版混用「普通视频」「横屏和普通视频」「videos」） ---------- */
+const handleKey=u=>u.split('/').slice(3,-1).join('/')      // 与原版相同，例如 @example
+const kindOf=u=>/\/shorts\/?$/.test(u)?'Shorts':'Vlog'
+function chanOf(u){if(!u)return '本地素材';const m=u.match(/youtube\.com\/(?:@|(?:channel|c|user)\/)([^/?#]+)/);return (m?m[1]:u)+(/\/(videos|shorts)\/?$/.test(u)?' · '+kindOf(u):'')}
+// 「频道 · 类型 · 说明」；说明以类型开头时去重（原 msg「Shorts · 1080×1920」会显示成「Shorts · Shorts」）
+function metaOf(x){const c=chanOf(x.url),k=x.url?' · '+kindOf(x.url):'';let n=noteOf(x);if(k&&(n+' · ').startsWith(k.slice(3)+' · '))n=n.slice(k.length-3).replace(/^\s*·\s*/,'');return c+(n?' · '+n:'')}
+
+/* ---------- [UI-04][BE] 时间与健康：只有后端给了时间戳才计算「几分钟前 / 超时」 ---------- */
+const toMs=t=>t==null||t===''?0:typeof t==='number'?(t<1e12?t*1000:t):(Date.parse(t)||0)
+const nowMs=()=>toMs(data?.server_time)||Date.now()                // [BE] server_time，避免本机时钟偏差
+const INTERVAL=()=>(+data?.check_interval||300)*1000               // [BE] check_interval（秒）；默认 5 分钟，与页面说明一致
+const mins=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<60?m+' 分钟':Math.floor(m/60)+' 小时 '+m%60+' 分'}
+function ago(t){const ms=toMs(t);if(!ms)return '';const d=nowMs()-ms;return d<60000?'刚刚':d<864e5?mins(d)+'前':Math.floor(d/864e5)+' 天前'}
+// [BE] stage_started_at：在当前步骤停留多久（卡住判断）；没有就不显示
+function stay(x){const t=toMs(x.stage_started_at);return t&&['running','submitting','waiting'].includes(grp(x))?'已停留 '+mins(nowMs()-t):''}
+function chHealth(c){
+ if(!c.active)return {tone:'wait',text:c.note||''}
+ const t=toMs(c.last_check_at)                                     // [BE] last_check_at / last_check_ok / last_error
+ if(!t)return {tone:'',text:c.note||'检查记录未知'}                 // 没有时间戳：原样显示 note，不判断健康
+ if(c.last_check_ok===false)return {tone:'bad',text:'最近一次检查失败 · '+ago(t)+(c.last_error?' · '+c.last_error:'')}
+ const late=nowMs()-t>3*INTERVAL()
+ return {tone:late?'warn':'ok',text:late?'超过 '+mins(3*INTERVAL())+'没有检查（上次 '+ago(t)+'）':'最近检查 '+ago(t)+' · 正常'}
+}
+
+/* ---------- [UI-08] 画质角标：不再从「4K」字样推断（原版把「未找到 4K」的任务也标成 4K）。
+   优先用后端结构化字段 width/height（[BE]）；其次只认 msg 里明确的「宽×高」写法。后端字段到位后可删掉正则。 ---------- */
+function quality(x){
+ if(['等待4K','未达4K'].includes(x.state))return ''
+ let w=+x.width,h=+x.height
+ if(!(w&&h)){const m=String(x.msg||'').match(/(\d{3,4})\s*[×xX]\s*(\d{3,4})/);if(m){w=+m[1];h=+m[2]}}
+ if(!(w&&h))return ''
+ const long=Math.max(w,h),short=Math.min(w,h)
+ return long>=3840?'4K':short>=1080?'1080p':short>=720?'720p':''
+}
+const link=(x,f='final.mp4')=>'/files/'+encodeURIComponent(x.vid)+'/'+f
+const pic=x=>posters[x.vid]?.[0]||(data.covers?link(x,'cover.jpg'):'')
+function imageOf(x){return pic(x)&&finished(x)?`<img alt="" src="${esc(pic(x))}" onerror="this.hidden=true">`:''}
+// [UI-05][UI-14] 缩略图：读屏标签带标题（原版全是「查看任务」）；未完成任务显示状态而不是播放图标
+function thumb(x,n,el='button'){
+ const q=quality(x),inner=(imageOf(x)||(finished(x)?I('play'):`<span class="st">${esc(stInfo(x).label||x.state)}</span>`))+(q?`<span class="q">${q}</span>`:'')
+ return el==='button'?`<button class="thumb" data-k="t${esc(x.vid)}" aria-label="查看：${esc(x.title)}" onclick="view(${n})">${inner}</button>`:`<span class="thumb">${inner}</span>`
+}
+function item(x){
+ const n=data.jobs.indexOf(x),done=finished(x),t=esc(x.title),v=esc(x.vid)
+ const extra=(x.state==='需核对'?`<a class="link" href="${CREATOR_URL}" target="_blank" rel="noopener" aria-label="打开 B 站创作中心核对：${t}">创作中心 ↗</a>`:'')+
+  (x.bvid?`<a class="link" href="https://www.bilibili.com/video/${encodeURIComponent(x.bvid)}" target="_blank" rel="noopener" aria-label="B 站稿件：${t}">稿件 ↗</a>`:'')   // [BE] bvid
+ const tools=`<div class="tools">${extra}${done?`<a href="${link(x,'zh.srt')}" download="${v}.srt" data-k="s${v}" title="下载字幕" aria-label="下载字幕：${t}">${I('cc')}</a><a href="${link(x)}" download="${v}.mp4" data-k="m${v}" title="下载视频" aria-label="下载视频：${t}">${I('down')}</a>`:''}<button data-k="d${v}" title="详情" aria-label="详情：${t}" onclick="view(${n})">${I('next')}</button></div>`
+ const info=`<div class="grow"><button class="textbtn" data-k="v${v}" onclick="view(${n})">${t}</button><small class="meta">${esc(metaOf(x))}</small>${measuring(x)?meter(x):steps(x)}</div>`
+ const state=`<div class="state">${stChip(x)}${tools}</div>`
+ return grid&&page==='video'?`<article class="panel">${thumb(x,n)}<div class="pad">${info}${state}</div></article>`:`<div class="row">${thumb(x,n)}${info}${state}</div>`
+}
+/* ---------- [UI-01] 工作台：异常优先 ----------
+ A 健康条：开关状态与健康分开显示；后端没有检查时间时不说「正常」（原版只读 active 开关就显示绿色「已开启」）
+ B 需要你处理：原 flag() 口径，失败 > 需核对 > 其他（原版失败任务排在首屏外，需核对 / 等待4K 根本不在工作台）
+ C 流水线：每一步当前有几条，点进去就是这几条（原版计数卡点进去数量对不上）
+ D 已提交 · 审核结果未同步   E 最近成片（原「最新成片」大图缩成一行，功能保留）
+ 「添加频道」和「模型切换」按要求不出现在工作台。 */
+const SEV=x=>({'失败':0,'需核对':1}[x.state]??2)
+function health(){
+ const on=channels.filter(c=>c.active),known=on.every(c=>c.last_check_at)
+ const badN=on.map(chHealth).filter(h=>h.tone==='bad'||h.tone==='warn').length
+ const yt=!channels.length?['wait','还没有频道']:!on.length?['wait','全部已暂停']:known?(badN?['bad',badN+' 个栏目检查异常']:['ok',on.length+'/'+channels.length+' 个栏目正常']):['neutral',on.length+'/'+channels.length+' 个栏目已启用']
+ const ai=data.ai?(data.ai_last_error?['bad','出错：'+data.ai_last_error]:['ok',data.model]):['wait','未配置']   // [BE] ai_last_error
+ const bili=account.installed===false&&data.live?['bad','未安装 biliup']:account.saved?['neutral','凭据已保存 · 有效期未验证']:['wait','未绑定账号']
+ const hi=([tone,text],name,act)=>{const inner=`<i class="mk ${tone}"></i><b>${name}</b><small>${esc(text)}</small>`;return `<button class="hi" data-k="h${name}" onclick="${act}">${inner}</button>`}
+ return `<section class="health" aria-label="服务状态">${hi(yt,'YouTube',"go('rss')")}${hi(ai,'Gemini','openModels()')}${hi(bili,'B 站','openBili()')}<span class="when">${lastOk?hhmm(lastOk)+' 更新':''}</span></section>`
+}
+function needPanel(j){
+ const a=j.filter(flag).sort((p,q)=>SEV(p)-SEV(q))
+ const rows=a.slice(0,8).map(x=>{const n=data.jobs.indexOf(x),t=esc(x.title),v=esc(x.vid)
+  const acts=(x.state==='失败'?`<button class="outline" data-k="r${v}" onclick="retry(${n},this)">重新处理</button>`:'')+(x.state==='需核对'?`<a class="outline" target="_blank" rel="noopener" href="${CREATOR_URL}">去创作中心核对 ↗</a>`:'')+`<button data-k="n${v}" onclick="view(${n})" aria-label="详情：${t}">详情</button>`
+  return `<div class="arow">${stChip(x)}<div class="grow"><button class="textbtn" onclick="view(${n})">${t}</button><small class="meta">${esc(metaOf(x))}</small></div><div class="acts">${acts}</div></div>`}).join('')
+ return `<section class="panel" aria-labelledby="hNeed"><div class="sh"><h2 id="hNeed">待处理 <span class="count${a.length?' bad':''}">${a.length}</span></h2>${a.length>8?`<button class="link" onclick="go('video','需处理')">全部 ${a.length} 条</button>`:''}</div>${rows||'<div class="clear">没有待处理的视频</div>'}</section>`
+}
+function pipePanel(j){
+ const run=j.filter(x=>['running','submitting'].includes(grp(x)))
+ const cell=(label,n,f,cls='')=>`<button class="stage${n?'':' zero'}${cls}" data-k="p${esc(label)}" onclick="go('video','${f}')" aria-label="${esc(label)}：${n} 条"><b>${n}</b><span>${esc(label)}</span></button>`
+ const pending=(data.screenings||[]).filter(x=>['待筛选','筛选中'].includes(x.state)).length
+ const cells=[`<button class="stage${pending?'':' zero'}" data-k="screen" onclick="go('screen')"><b>${pending}</b><span>筛选</span></button>`,cell('等待',j.filter(x=>grp(x)==='waiting').length,'等待中')]
+ STEPS.slice(0,5).forEach((s,i)=>cells.push(cell(s==='二次校对'?'校对':s,run.filter(x=>nowStep(x)===i).length,'步骤·'+s)))
+ const unk=run.filter(x=>nowStep(x)<0).length;if(unk)cells.push(cell('排队',unk,'步骤·未知'))
+ cells.push(cell('已制作',j.filter(x=>grp(x)==='made').length,'已制作',' cut'))
+ const other=j.filter(x=>grp(x)==='other').length;if(other)cells.push(cell('其他',other,'其他'))
+ const live=run.filter(measuring).map(x=>`<div class="liveJob"><button class="textbtn" onclick="view(${j.indexOf(x)})">${esc(x.title)}</button>${meter(x)}</div>`).join('')
+ return `<section class="panel flow" aria-labelledby="hPipe"><h2 id="hPipe" class="vh">处理进度</h2><div class="stages">${cells.join('')}</div>${live}</section>`
+}
+function subPanel(j){
+ const s=j.filter(x=>grp(x)==='submitted')
+ const rows=s.slice(0,4).map(x=>{const n=data.jobs.indexOf(x);return `<div class="arow">${stChip(x)}<div class="grow"><button class="textbtn" onclick="view(${n})">${esc(x.title)}</button><small class="meta">${esc(metaOf(x))}</small></div></div>`}).join('')
+ return `<section class="panel" aria-labelledby="hSub"><div class="sh"><h2 id="hSub">已提交 <span class="count">${s.length}</span></h2><a class="link" target="_blank" rel="noopener" href="${CREATOR_URL}">创作中心 ↗</a></div>${rows||'<div class="clear">还没有已提交的视频</div>'}${s.length>4?`<div class="sh"><button class="link" onclick="go('send')">全部 ${s.length} 条</button></div>`:''}</section>`
+}
+function recentPanel(j){
+ const f=j.filter(finished).slice(0,10)
+ return `<section class="panel mt" aria-labelledby="hRecent"><div class="sh"><h2 id="hRecent">最近成片</h2><button class="link" onclick="go('video')">视频中心</button></div>${f.length?'<div class="strip">'+f.map(x=>{const n=data.jobs.indexOf(x);return `<button class="tile" data-k="e${esc(x.vid)}" onclick="view(${n})" aria-label="查看：${esc(x.title)}">${thumb(x,n,'span')}<span class="cap">${esc(x.title)}</span></button>`}).join('')+'</div>':`<div class="clear"><button class="link" onclick="go('folder')">还没有成片，可以先用本地素材做一条</button></div>`}</section>`
+}
+function dashboard(){const j=data.jobs;return health()+pipePanel(j)+`<div class="board">${needPanel(j)}${subPanel(j)}</div>`+recentPanel(j)}
+
+/* ---------- [UI-06] 筛选：标签带数量；工作台点进来是同一口径（原版「进行中 2」点进去是 5 条） ---------- */
+const TABS=['全部','需处理','进行中','等待中','已制作','已提交']
+const FILTERS={'全部':()=>true,'需处理':flag,'进行中':x=>['running','submitting'].includes(grp(x)),'等待中':x=>grp(x)==='waiting','已制作':x=>grp(x)==='made','已提交':x=>grp(x)==='submitted','其他':x=>grp(x)==='other'}
+function match(x,f){
+ if(Object.hasOwn(FILTERS,f))return FILTERS[f](x)
+ if(f.startsWith('步骤·'))return FILTERS['进行中'](x)&&nowStep(x)===STEPS.indexOf(f.slice(3))   // 「步骤·未知」对应 -1
+ return true
+}
+// [UI-07] 搜索范围加入状态和频道名（原版搜「失败」搜不到）
+const hay=x=>[x.title,x.vid,x.url,x.msg,x.state,stInfo(x).label,chanOf(x.url)].join(' ').toLowerCase()
+function empty(t,clear){return `<div class="empty"><p>${t}</p>${clear?'<button class="outline" onclick="clearAll()">清除筛选</button>':''}</div>`}
+function clearAll(){$('find').value='';filter='全部';syncHash(true);paint('list')}
+function setFilter(t){if(filter===t)return;filter=t;syncHash(true);paint('list')}
+// [UI-09] 任务队列、投稿管理按组列出，每组带数量
+function groupList(list,groups,emptyText,q){
+ const body=groups.map(([title,g,tone])=>{const xs=list.filter(x=>grp(x)===g);return xs.length?`<div class="gh"><h2>${title}</h2><span class="count${tone?' '+tone:''}">${xs.length}</span></div>`+xs.map(item).join(''):''}).join('')
+ return `<section class="panel mt">${body||empty(q?'没有找到包含「'+esc(q)+'」的任务。':emptyText,q)}</section>`
+}
+function videoPage(j,q){
+ const counts=Object.fromEntries(TABS.map(t=>[t,j.filter(x=>match(x,t)).length]))
+ let out='<div class="filters" role="group" aria-label="按状态筛选">'+TABS.map(t=>`<button data-k="f${t}" class="${t===filter?'on':''}" aria-pressed="${t===filter}" onclick="setFilter('${t}')">${t}${t==='全部'?'':` <span class="count${t==='需处理'&&counts[t]?' bad':''}">${counts[t]}</span>`}</button>`).join('')
+ if(!TABS.includes(filter))out+=`<button class="on" aria-pressed="true" onclick="setFilter('全部')" aria-label="取消筛选：${esc(filter)}">${esc(filter)} ✕</button>`
+ out+=`<button data-k="grid" style="margin-left:auto" class="outline${grid?' on':''}" aria-pressed="${grid}" onclick="grid=!grid;paint('list')">${I('home')}网格</button></div>`
+ const list=j.filter(x=>match(x,filter))
+ if(!list.length){const p=[filter!=='全部'&&'「'+esc(filter)+'」',q&&'「'+esc(q)+'」'].filter(Boolean);return out+`<section class="panel mt">${empty(p.length?'没有符合'+p.join('和')+'的视频。':'还没有任务。频道检查到新视频后会出现在这里。',p.length)}</section>`}
+ return out+`<section class="${grid?'grid':'panel mt'}">${list.map(item).join('')}</section>`
+}
+
+/* ---------- [UI-10] 频道监控：按频道分组；健康信息和开关分开；暂停前确认 ---------- */
+function sub(i,kind){
+ if(i==null)return `<div class="sub none"><b>${kind}</b><small>未添加</small></div>`
+ const c=channels[i],h=chHealth(c),pol=c.watch_only?['只监控','wait']:c.live?['自动投稿','info']:['自动制作','ok']
+ return `<div class="sub${c.active?'':' off'}"><b>${kind}</b><span class="tags">${chip(c.active?'已启用':'已暂停',c.active?'ok':'wait')}${tag(pol[0],pol[1])}</span><button class="outline" data-k="c${esc(c.url)}" onclick="toggleCh(${i},this)" aria-label="${c.active?'暂停':'恢复'} ${esc(handleKey(c.url))} ${kind}">${c.active?'暂停':'恢复'}</button><small class="${h.tone==='bad'||h.tone==='warn'?'err':''}">${esc(h.text)}</small></div>`
+}
+function screenPage(q){
+ const all=data.screenings||[],tabs=['全部','待筛选','筛选中','通过','跳过','筛选失败']
+ const list=all.filter(x=>[x.title,chanOf(x.url),x.state,x.reason].join(' ').toLowerCase().includes(q))
+ const by=t=>t==='全部'?list:list.filter(x=>x.state===t)
+ const controls=tabs.map(t=>`<button data-k="scr${t}" class="${filter===t?'on':''}" aria-pressed="${filter===t}" onclick="setFilter('${t}')">${t} <span class="count">${by(t).length}</span></button>`).join('')
+ const rows=by(filter).map(x=>{
+  const tone=({'通过':'ok','跳过':'neutral','筛选中':'run','筛选失败':'bad'})[x.state]||'wait'
+  const detail=[chanOf(x.url),new Date(x.updated*1000).toLocaleString('zh-CN',{hour12:false}),x.score==null?'':'评分 '+x.score,x.job].filter(Boolean).join(' · ')
+  const retry=x.state==='筛选失败'?`<button class="outline" data-k="retry${esc(x.vid)}" data-id="${esc(x.vid)}" onclick="retryScreen(this)">重试筛选</button>`:''
+  return `<article class="decision">${chip(x.state,tone)}<div class="grow"><a class="original" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${encodeURIComponent(x.vid)}">${esc(x.title)} ↗</a><small>${esc(detail)}</small><p>${esc(x.reason||'等待筛选结果')}</p></div>${retry}</article>`
+ }).join('')
+ const msg=!data.screenings?'筛选服务尚未启用。':all.length?'没有匹配的记录。':'还没有新视频。首次检查只登记历史视频，不会送审或投稿。'
+ return '<div class="filters" role="group" aria-label="筛选状态">'+controls+'</div><section class="panel mt">'+(rows||empty(msg,q||filter!=='全部'))+'</section>'
+}
+async function retryScreen(btn){
+ if(!await ask('重新筛选这条视频？','将重新调用模型。只有两次判断都通过，才会按频道设置制作和投稿。','重新筛选'))return
+ const r=await busy(btn,()=>send({op:'screen_retry',vid:btn.dataset.id}))
+ if(r.ok)toast('已请求重新筛选')
+}
+
+function channelsPage(q){
+ const g=new Map()
+ channels.forEach((c,i)=>{const k=handleKey(c.url);if(q&&!k.toLowerCase().includes(q))return;const o=g.get(k)||{};o[kindOf(c.url)]=i;g.set(k,o)})
+ const rows=[...g].map(([k,o])=>{const strict=[o.Vlog,o.Shorts].some(i=>i!=null&&channels[i].strict);return `<div class="chan"><h3><span class="grow">${esc(k)}</span>${strict?'<span class="tag" title="只处理以 FURIA 为主体的视频">严格筛选</span>':''}</h3>${sub(o.Vlog,'Vlog')}${sub(o.Shorts,'Shorts')}</div>`}).join('')
+ return `<section class="panel mt">${rows||empty(q?'没有名称包含「'+esc(q)+'」的频道。':'还没有监控任何频道。点右上角「添加频道」，粘贴 YouTube 频道主页链接即可。',q)}</section>`
+}
+/* ---------- [UI-20] 本地素材：文件图标（原版用文件夹图标）、确认框写清费用、空状态说明 ---------- */
+function folderPage(q){
+ const list=files.map((f,i)=>[f,i]).filter(([f])=>f.toLowerCase().includes(q))
+ return '<section class="panel mt">'+(list.map(([f,i])=>`<div class="row file">${I('file')}<div class="grow">${esc(f)}</div><div class="acts"><button class="outline" data-k="p${i}" onclick="localFile(${i},true,this)">试译首分钟</button><button class="primary" data-k="a${i}" onclick="localFile(${i},false,this)">翻译全片</button></div></div>`).join('')||empty(q?'没有文件名包含「'+esc(q)+'」的 MP4。':'inbox 目录里还没有 MP4 文件。把文件放进去即可在这里看到；本地素材不会自动投稿。',q))+'</section>'
+}
+
+/* ---------- 页面 ---------- */
+const pages={home:'工作台',video:'视频中心',rss:'频道监控',screen:'筛选记录',queue:'任务队列',folder:'本地素材',send:'投稿管理'}
+let page='home',filter='全部',grid=false,data,account={},last='',posters={}
+function desc(){return {
+ home:'最近 '+data.jobs.length+' 条任务 · 自动投稿'+(data.live?'已开启':'已关闭'),          // [UI-18] 原为写死的「FURIA CS / 近 100 条任务概览」
+ video:'成片预览、字幕和下载',
+ rss:'每 '+Math.round(INTERVAL()/60000)+' 分钟检查一次。新加的频道不处理旧视频；Vlog 只做原生 4K，Shorts 取最高画质。',
+ screen:'最近 200 条规则跳过和严格审核记录。',
+ queue:'新发现、正在处理和需要你处理的任务',
+ folder:'读取 inbox 目录中的 MP4 文件 · 本地素材不会自动投稿',
+ send:'自动投稿'+(data.live?'已开启':'已关闭')+'。「已提交」只代表上传成功，审核结果请到 B 站创作中心确认。'}[page]}
+function head(){return page==='rss'?`<button class="primary" onclick="openAdd()">${I('plus')}添加频道</button>`:page==='folder'?'<button class="outline" onclick="demoSample(this)">生成样片</button>':page==='send'?'<button class="outline" onclick="openBili()">B站账号</button>':''}
+function render(){
+ const q=$('find').value.trim().toLowerCase()
+ const top=`<div class="bar"><div class="grow"><h1>${pages[page]}</h1><p>${esc(desc())}</p></div>${head()}</div>`
+ if(page==='home')return top+dashboard()
+ if(page==='screen')return top+screenPage(q)
+ if(page==='rss')return top+channelsPage(q)
+ if(page==='folder')return top+folderPage(q)
+ const j=data.jobs.filter(x=>hay(x).includes(q))
+ if(page==='queue')return top+groupList(j.filter(task),[['需要你处理','attention','bad'],['进行中','running'],['投稿中','submitting'],['等待中','waiting'],['其他','other']],'当前没有待处理的任务。新视频会在下一次检查后出现。',q)
+ if(page==='send')return top+groupList(j.filter(x=>(x.url||x.bvid||grp(x)==='submitting'||x.state==='需核对')&&finished(x)),[['需核对','attention','bad'],['投稿中','submitting'],['已制作，未投稿','made'],['已提交 · 审核结果未同步','submitted']],'还没有可投稿的视频。频道视频制作完成后会出现在这里；本地素材不参与投稿。',q)
+ return top+videoPage(j,q)
+}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+// Only animate after navigation, initial load, or an explicit view change.
+function reveal(kind){
+ if(!kind||reduced.matches||!Element.prototype.animate||document.hidden)return
+ const el=kind==='list'?document.querySelector('#page > section:last-child'):$('page')
+ el?.animate([{opacity:.35},{opacity:1}],{id:'ps-reveal',duration:kind==='list'?110:150,easing:'ease-out'})
+}
+function paint(motion){
+ if(!data)return
+ // [UI-14] 重绘前记住焦点、重绘后还原（原版每次数据变化整页 innerHTML 重绘，键盘焦点会丢）
+ const k=document.activeElement?.closest?.('#page [data-k]')?.dataset.k
+ $('page').innerHTML=render()
+ updateMeters()
+ reveal(motion)
+ if(k)$('page').querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus({preventScroll:true})
+}
+
+/* ---------- [UI-13] 视频详情：状态不重复、步骤条、操作入口上移、去掉自动播放、字幕逐条可跳转 ---------- */
+async function subtitleUsage(x,box){
+ try{
+  const r=await fetch('/api/subtitles/'+encodeURIComponent(x.vid),{headers:H,cache:'no-store'})
+  if(!r.ok||!box.isConnected)return
+  const u=await r.json()
+  if(!u.calls&&!u.windows)return
+  const fmt=t=>String(Math.floor(t/60000)).padStart(2,'0')+':'+String(Math.floor(t/1000)%60).padStart(2,'0')
+  const parts=[u.engine,u.windows?'原声复核 '+u.details.length+' / '+u.windows+' 段':'',
+    u.kept?'保留初译 '+u.kept+' 段':'',u.calls?(u.partial?'已记录 ':'')+u.tokens.toLocaleString()+' Tokens':'',
+    u.usd!=null?'标准价估算 $'+u.usd.toFixed(5):''].filter(Boolean)
+  box.innerHTML='<p>'+esc(parts.join(' · '))+'</p><small>仅统计字幕处理收到的用量回执，含重试，不含选片。估算不代表实际账单。</small>'+
+   (u.details?.length?'<details><summary>查看疑难片段</summary><div style="max-height:180px;overflow:auto">'+u.details.map(d=>
+   '<p><button type="button" data-jump="'+Number(d.start)+'">'+fmt(d.start)+'–'+fmt(d.end)+'</button> '+esc(d.action+' · '+d.flags.join('、'))+'</p>').join('')+'</div></details>':'')
+  box.onclick=e=>{
+   const at=e.target.closest('[data-jump]')?.dataset.jump,video=$('viewer').querySelector('video')
+   if(at!=null&&video)video.currentTime=Number(at)/1000
+  }
+  box.hidden=false
+ }catch{}
+}
+function view(n){
+ const x=data.jobs[n],v=$('viewer'),done=finished(x),q=quality(x)
+ const acts=(x.state==='失败'?`<button class="primary" onclick="retry(${n},this)">重新处理</button>`:'')+
+  (x.state==='需核对'?`<a class="primary" target="_blank" rel="noopener" href="${CREATOR_URL}">打开 B 站创作中心 ↗</a>`:'')+
+  (x.bvid?`<a class="outline" target="_blank" rel="noopener" href="https://www.bilibili.com/video/${encodeURIComponent(x.bvid)}">B 站稿件 ↗</a>`:'')   // [BE] bvid
+ v.innerHTML=`<div class="dh"><h2 id="vTitle">${esc(x.title)}</h2><button class="x" aria-label="关闭" onclick="$('viewer').close()">${I('close')}</button></div>`+
+  `<div class="flex mt" style="flex-wrap:wrap">${stChip(x)}<span class="muted">${esc(chanOf(x.url))}${q?' · '+q:''}</span></div>`+
+  `<p class="${x.state==='需核对'?'note':''}">${esc(noteOf(x))}</p>`+
+  (x.state==='需核对'&&x.msg?`<small>后端消息：${esc(x.msg)}</small>`:'')+
+  '<section class="panel" id="usage" hidden></section>'+
+  meter(x)+steps(x,true)+(acts?`<div class="flex mt">${acts}</div>`:'')+
+  (done?`<video controls playsinline preload="metadata"${pic(x)?` poster="${esc(pic(x))}"`:''} src="${link(x)}"></video><div class="df"><button id="read" aria-expanded="false">查看字幕</button><a class="outline" download="${esc(x.vid)}.srt" href="${link(x,'zh.srt')}">下载 SRT</a><a class="primary" download="${esc(x.vid)}.mp4" href="${link(x)}">下载 MP4</a></div><div class="cues" hidden></div>`:'')+
+  (x.url?`<p><a class="link" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${encodeURIComponent(x.vid)}">YouTube 原片 ↗</a></p>`:'')
+ subtitleUsage(x,$('usage'))
+ if(done)$('read').onclick=()=>readSubs(x)
+ v.dataset.vid=x.vid
+ v.dataset.state=x.state
+ if(!v.open)v.showModal()
+ updateMeters()
+}
+$('viewer').onclose=()=>{$('viewer').replaceChildren()}
+async function readSubs(x){
+ const b=$('read'),box=$('viewer').querySelector('.cues'),show=box.hidden
+ box.hidden=!show;b.setAttribute('aria-expanded',show);b.textContent=show?'收起字幕':'查看字幕'
+ if(!show||box.childElementCount)return
+ try{
+  const res=await fetch(link(x,'zh.srt'));if(!res.ok)throw Error();const t=await res.text()
+  const cues=t.replace(/\r/g,'').trim().split(/\n\s*\n/).map(c=>{const l=c.split('\n'),i=l.findIndex(s=>s.includes('-->'));return i<0?null:{at:l[i].split('-->')[0].trim(),text:l.slice(i+1).join(' ')}}).filter(Boolean)
+  box.innerHTML=cues.map(c=>`<button type="button" data-at="${esc(c.at)}"><time>${esc(c.at.slice(0,8))}</time><span>${esc(c.text)}</span></button>`).join('')||'<p class="pad">字幕为空</p>'
+  box.onclick=e=>{const at=e.target.closest('[data-at]')?.dataset.at,vid=$('viewer').querySelector('video');if(!at||!vid)return;const [h,m,s]=at.replace(',','.').split(':').map(Number);vid.currentTime=h*3600+m*60+s;vid.play().catch(()=>{})}
+ }catch{box.innerHTML='<p class="pad err">字幕读取失败，请稍后重试。</p>'}
+}
+/* ---------- 导航 [UI-14][UI-15] ---------- */
+const LOGO='<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="3" fill="#f4f3ef"/><path d="M6.5 18 10.5 6M11.5 18l4-12M16.5 18l2-6" stroke="#151514" stroke-width="2.2" stroke-linecap="square" fill="none"/></svg>'
+function nav(){
+ const att=data?data.jobs.filter(flag).length:0,failed=data?.screenings?.filter(x=>x.state==='筛选失败').length||0
+ $('side').innerHTML=`<div class="brand flex">${LOGO}<span>PANTHER<b>SUB</b></span><button id="navClose" aria-label="关闭导航" onclick="drawer(false)">${I('close')}</button></div>`+
+ // aria-current 标出当前页；工作台旁显示「需要你处理」数量
+ Object.keys(pages).map(k=>`<button class="${page===k?'on':''}"${page===k?' aria-current="page"':''} title="${pages[k]}" onclick="go('${k}')">${I(k)}<span>${pages[k]}</span>${k==='screen'&&failed?`<span class="count bad">${failed}<span class="vh"> 条筛选失败</span></span>`:k==='home'&&att?`<span class="count bad">${att}<span class="vh"> 条需要处理</span></span>`:''}</button>`).join('')+
+
+ `<small>设置</small><a href="/filters" target="_blank" rel="noopener" title="视频筛选设置">${I('screen')}<span>视频筛选 ↗</span></a><a target="_blank" rel="noopener" href="/glossary" title="通用词库（新标签页打开）">${I('book')}<span>通用词库 ↗</span></a><button onclick="openModels()" title="模型设置">${I('ai')}<span>模型设置</span></button><button onclick="openBili()" title="B站账号">${I('tv')}<span>B站账号</span></button><footer><div class="mini"><i id="connMk" class="mk ${online===false?'bad':online?'ok':'wait'}"></i><span>服务器<small id="conn">${connText()}</small></span></div></footer>`
+ document.title=pages[page]+' · PantherSub'
+}
+// [UI-15] 手机：汉堡图标、aria-expanded、Esc 关闭、打开时焦点进入抽屉、抽屉内有关闭按钮；桌面：折叠为图标栏（同原版）
+function drawer(open){
+ if(innerWidth>820){if(open!==false)document.body.classList.toggle('slim');menuState();return}
+ const on=open??!document.body.classList.contains('drawer')
+ document.body.classList.toggle('drawer',on);menuState()
+ if(on)$('side').querySelector('[aria-current]')?.focus()
+ else if(document.activeElement?.closest('aside'))$('menu').focus()
+}
+function menuState(){
+ const m=$('menu'),mobile=innerWidth<=820,on=mobile?document.body.classList.contains('drawer'):!document.body.classList.contains('slim')
+ m.innerHTML=I(mobile?'burger':'menu');m.setAttribute('aria-expanded',on)
+ m.title=mobile?(on?'关闭导航':'打开导航'):(on?'折叠导航':'展开导航');m.setAttribute('aria-label',m.title)
+}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('drawer'))drawer(false)})
+window.onresize=()=>{document.body.classList.remove(innerWidth<=820?'slim':'drawer');menuState()}
+
+/* ---------- [UI-03] 主题：手动切换后记住；没选过时跟随系统（见 <body> 开头的预加载脚本） ---------- */
+function theme(){const d=document.body.classList.toggle('dark');try{localStorage.theme=d?'dark':'light'}catch{}modeIcon()}
+function modeIcon(){const d=document.body.classList.contains('dark');$('mode').innerHTML=I(d?'sun':'moon');$('mode').title=d?'切换到浅色':'切换到深色';$('mode').setAttribute('aria-label',$('mode').title)}
+
+/* ---------- [UI-16] 地址栏记录页面和筛选（#queue、#video/需处理），刷新、后退都能回到原处 ---------- */
+function syncHash(replace){const h='#'+page+(filter!=='全部'?'/'+encodeURIComponent(filter):'');if(location.hash!==h)history[replace?'replaceState':'pushState'](null,'',h)}
+function fromHash(){const [p,f]=location.hash.slice(1).split('/');page=Object.hasOwn(pages,p)?p:'home';try{filter=f?decodeURIComponent(f):'全部'}catch{filter='全部'}}
+addEventListener('popstate',()=>{fromHash();nav();paint('page')})
+function go(k,f='全部'){page=k;filter=f;$('find').value='';drawer(false);scrollTo(0,0);nav();paint('page');syncHash()}
+// [UI-07] 在工作台搜索才跳到视频中心；其他页面就地筛选（频道页筛频道、素材页筛文件）。原版在任何页面输入都会跳走
+$('find').oninput=()=>{if(page==='home'){page='video';filter='全部';nav();syncHash()}paint()}
+
+/* ---------- [UI-04] 连接状态：记录最后一次成功刷新时间；断线时横幅说明数据时间并提供立即重试 ---------- */
+let lastOk=0,online=null
+const hhmm=t=>new Date(t).toLocaleTimeString('zh-CN',{hour12:false})
+const connText=()=>online===false?'连接中断':lastOk?'已连接 · '+hhmm(lastOk)+' 更新':'正在连接…'
+function liveState(){
+ $('liveState').innerHTML=online===false?'<i class="mk bad"></i><span>连接中断</span>':''
+ if($('connMk'))$('connMk').className='mk '+(online===false?'bad':online?'ok':'wait')
+ if($('conn'))$('conn').textContent=connText()
+}
+function setOnline(ok){
+ const changed=online!==ok;online=ok
+ document.body.classList.toggle('stale',!ok)
+ if(changed){const e=$('error');e.hidden=ok
+  // 原版文案「请检查服务器并刷新页面」不准确：页面每 5 秒会自动重连
+  if(!ok)e.innerHTML=`${I('alert')}<span>与服务器的连接已断开，正在自动重连。${lastOk?'下面是 '+hhmm(lastOk)+' 的数据，状态可能已经变化。':''}</span><button onclick="refresh()">立即重试</button>`}
+ liveState()
+}
+let fetching=false,again=false,pollTimer
+async function refresh(){
+ if(fetching){again=true;return}   // 原版轮询进行中时直接丢弃这次刷新，操作后要等下一轮（最长 5 秒）才更新
+ fetching=true
+ clearTimeout(pollTimer)
+ try{
+ const response=await fetch('/api');if(!response.ok)throw Error()
+ data=await response.json();channels=data.channels;files=data.files;asr=data.asr
+ for(const c of channels){
+  if(c.checked&&!c.last_check_at){
+   c.last_check_at=c.checked
+   c.last_check_ok=String(c.note||'').startsWith('已检查')
+   if(!c.last_check_ok)c.last_error=c.note
+  }
+ }
+ for(const j of data.jobs){
+  if(j.state==='已提交'&&!j.bvid&&/^BV[A-Za-z0-9]{10}$/.test(j.msg||''))j.bvid=j.msg
+ }
+ const b=await fetch('/bili/status',{headers:bHeaders})
+ if(b.status===403)throw Error()
+ account=b.ok?await b.json():{}
+ lastOk=Date.now()
+ syncForm()
+ if(!$('aiDlg').open)$('model').value=data.model
+ const wasOff=online===false,sig=JSON.stringify([data,account.saved,account.installed],(k,v)=>k==='progress'?undefined:v)
+ setOnline(true)
+ if(sig!==last||wasOff){const first=!last;last=sig;nav();paint(first?'page':null)}
+ const viewer=$('viewer')
+ if(viewer.open){
+  const i=data.jobs.findIndex(x=>x.vid===viewer.dataset.vid)
+  if(i<0)viewer.close()
+  else if(data.jobs[i].state!==viewer.dataset.state)view(i)
+ }
+ updateMeters()
+ }catch{setOnline(false);if(data)updateMeters()}finally{
+  fetching=false
+  if(again){again=false;refresh()}
+  else pollTimer=setTimeout(refresh,online&&data.jobs.some(measuring)?1000:5000)
+ }
+}
+
+/* ---------- 启动 ---------- */
+document.querySelectorAll('.x').forEach(b=>{if(!b.innerHTML.trim())b.innerHTML=I('close')})
+$('lookup').insertAdjacentHTML('afterbegin',I('find'));modeIcon();menuState()
+fromHash();nav();refresh()
+</script></html>

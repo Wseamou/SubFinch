@@ -1,0 +1,101 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>通用词库 · PantherSub</title>
+<!--
+  通用词库 · 评审修订版（基于 source/glossary.html.txt）。备注编号对应 CHANGES.md。
+  [UI-03] 使用主站的颜色 token（v3 纸色 / 墨色），跟随主站明暗主题
+  [UI-14] 输入框、删除按钮、分类筛选补读屏标签；状态提示改为 role="status"
+  [UI-12] 导入 / 保存 / 加载失败改为页内提示，不再 alert()
+  数据格式、接口（/api/glossary、glossary_save + rev）、导入合并规则都没有改。
+-->
+<style>
+/* PantherSub v3 · 与主站同一套纸色 / 墨色 token */
+*{box-sizing:border-box}
+body{--bg:#f4f3ef;--p:#fbfaf7;--edge:#dfddd6;--line:#cbc8bf;--ink:#1b1b19;--dim:#63615a;--primary:#1b1b19;--primary-ink:#f4f3ef;--warn:#8a5207;--bad:#b0271d;--mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+body.dark{color-scheme:dark;--bg:#131312;--p:#1a1a18;--edge:#2c2b28;--line:#3d3c37;--ink:#ebe9e3;--dim:#9e9c94;--primary:#ebe9e3;--primary-ink:#131312;--warn:#e6b264;--bad:#ff8c80}
+main{max-width:1120px;margin:auto;padding:28px 32px}a{color:var(--ink)}
+.crumb{font:600 11px var(--mono);letter-spacing:.16em;color:var(--dim)}h1{margin:6px 0 8px;font-size:22px}p,small{color:var(--dim)}
+header{position:sticky;top:0;background:var(--bg);padding:12px 0;z-index:1;border-bottom:1px solid var(--edge)}
+nav,.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row{border-bottom:1px solid var(--edge);padding:7px 0}
+.row input{flex:2;min-width:130px;width:0}.row input:first-child{flex:0 1 100px;min-width:94px;color:var(--dim)}.row input:nth-child(3){flex:3}
+button,select,input{font:inherit;background:var(--p);color:inherit;padding:8px 11px;border:1px solid var(--edge);border-radius:3px}
+.row input{background:transparent;border-color:transparent}.row input:hover{border-color:var(--edge)}.row input:focus{background:var(--p);border-color:var(--ink)}
+button{cursor:pointer}button:hover{border-color:var(--ink)}
+:focus{outline:none}:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+#save{background:var(--primary);border-color:var(--primary);color:var(--primary-ink);font-weight:600}.del{color:var(--bad);background:none;border-color:transparent}.del:hover{border-color:currentColor}
+#q{flex:1;min-width:180px}#state{margin-top:8px;color:var(--warn)}#state.err{color:var(--bad)}#count{font-family:var(--mono)}
+#hit{white-space:pre-line;font-size:13px;color:var(--dim);margin-top:6px}details{padding:12px 0}summary{cursor:pointer;font-size:13px}#example{width:100%}
+@media(max-width:640px){main{padding:20px 14px}.row input:nth-child(3){flex-basis:75%}.row{padding:12px 0}button{padding:8px}}
+/* PantherSub motion v3 */
+@media (prefers-reduced-motion:no-preference){
+ @keyframes ps-in{from{opacity:0}to{opacity:1}}
+ button,select,input,.row{transition:background-color .12s,border-color .12s,color .12s}
+ .row.added{animation:ps-in .16s ease-out}
+}
+</style><body><script>/* [UI-03] 与主站共用 localStorage.theme；没选过时跟随系统 */(function(){var t;try{t=localStorage.theme}catch(e){}document.body.className=(t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)?'dark':''})()</script>
+<main><span class="crumb">PANTHERSUB　/　TERMS</span><h1>通用词库</h1>
+<p>每行依次为分类、原词和推荐译法。多个原词用 | 分隔。可自定义分类，例如科技、旅行、人名。空词库不附加术语。切换模板会替换编辑区，保存后才生效。</p>
+<details open><summary>试查一句话 · 不调用 API</summary>
+<input id="example" aria-label="试查句子" value="How does machine learning work?"><div id="hit" role="status"></div></details>
+<header><nav><input placeholder="搜索分类、原词、译法" aria-label="搜索词条" id="q"><select id="group" aria-label="按分类筛选"></select>
+<select id="preset" aria-label="词库模板"><option value="">载入模板…</option><option value="sample">通用示例</option><option value="cs">CS2 专业包</option><option value="empty">空白词库</option></select><button id="add">＋ 新增</button><button id="importBtn">导入 TSV</button><input type="file" id="file" hidden accept=".tsv,.txt"><button id="exportBtn">导出</button><button id="save">保存修改</button></nav>
+<small id="count"></small> <span id="state" role="status"></span></header>
+<div id="list"></div><p>导入为 UTF-8、无表头、制表符分隔的三列。同一原词更新，其他词追加；点击保存才会写入。识别纠错分类可用于补充转录热词。</p></main>
+<script>
+const $=id=>document.getElementById(id), headers={'X-Token':'CSRF_TOKEN','Content-Type':'application/json'}
+let rows=[],rev,dirty=false,cs=[]
+$('preset').onchange=e=>{
+ const k=e.target.value;e.target.value=''
+ if(!k||!rev||((rows.length||dirty)&&!confirm('将替换当前编辑内容。需要保留时，请先取消并导出。继续？')))return
+ rows=k==='cs'?cs.map(r=>[...r]):k==='sample'?[['科技','machine learning|ML','机器学习'],['旅行','boarding pass','登机牌'],['摄影','shutter speed','快门速度']]:[]
+ $('group').value=$('q').value='';groups();draw();edit()
+}
+const norm=s=>s.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/g,' ')
+const text=()=>rows.map(r=>r.join('\t')).join('\n')
+// [UI-12] 页内提示（取代 alert）；err 为 true 时用错误色
+function say(t,err){$('state').textContent=t;$('state').className=err?'err':''}
+function groups(){
+ let g=$('group'),old=g.value;g.replaceChildren(new Option('所有分类',''))
+ for(const k of new Set(rows.map(r=>r[0])))g.add(new Option(k,k))
+ g.value=[...g.options].some(o=>o.value===old)?old:''
+}
+function edit(){dirty=true;say('尚未保存');lookup()}
+function lookup(){
+ let s=' '+norm($('example').value).replace(/[^\p{L}\p{N}_]+/gu,' ')+' '
+ const match=t=>norm(t)&&(/[ぁ-ヿ一-鿿ก-๛]/.test(t)?s.includes(norm(t)):s.includes(' '+norm(t).replace(/[^\p{L}\p{N}_]+/gu,' ')+' '))
+ const hits=rows.filter(r=>r[1].split('|').some(match))
+ const selected=new Set(hits.filter(r=>r[0]==='地图').map(r=>r[1].split('|')[0].replace('Dust II','Dust2')))
+ const specific=new Set(hits.filter(r=>r[0].startsWith('点位·')&&selected.has(r[0].slice(3))).flatMap(r=>r[1].split('|').filter(match).map(norm)))
+ $('hit').textContent=hits.filter(([g,k])=>!g.startsWith('点位·')||!selected.size||(g==='点位·通用'?!k.split('|').some(t=>specific.has(norm(t))):selected.has(g.slice(3)))).map(([g,k,t])=>(g.startsWith('点位·')?'['+g.slice(3)+'] ':'')+k.split('|').filter(match).sort((a,b)=>b.length-a.length)[0]+' → '+t).join('　')||'暂无匹配'
+}
+function draw(){
+ const list=$('list');list.replaceChildren()
+ rows.forEach((r,i)=>{
+ if(($('group').value&&r[0]!==$('group').value)||!norm(r.join(' ')).includes(norm($('q').value)))return
+ let div=document.createElement('div');div.className='row'
+ // [UI-14] 每个输入框带读屏标签（原版只有 placeholder / title）
+ r.forEach((v,j)=>{let el=document.createElement('input');el.value=v;el.title=el.placeholder=['分类','原词 | 别名','译法或标准拼写'][j];el.setAttribute('aria-label',['分类','原词','译法'][j]+'：'+(r[1]||'新词条'));el.maxLength=160;el.oninput=()=>{r[j]=el.value;edit()};div.append(el)})
+ const btn=document.createElement('button');btn.textContent='删除';btn.className='del';btn.setAttribute('aria-label','删除词条：'+(r[1]||'新词条'));btn.onclick=()=>{if(confirm('删除 '+r[1]+'？')){rows.splice(i,1);edit();draw()}};div.append(btn);list.append(div)
+ });$('count').textContent='显示 '+list.children.length+' / '+rows.length+' 条'
+}
+$('q').oninput=$('group').onchange=draw;$('example').oninput=lookup
+$('add').onclick=()=>{rows.unshift([$('group').value||'通用','','']);$('group').value=$('q').value='';edit();draw();$('list').firstElementChild.classList.add('added');$('list').querySelectorAll('input')[1].focus()}
+$('exportBtn').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+text()],{type:'text/plain;charset=utf-8'}));a.download='PantherSub-terms.tsv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$('importBtn').onclick=()=>$('file').click()
+$('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;e.target.value='';if(f.size>500000)return say('导入失败：文件过大（上限约 500 KB）。',true)
+ let incoming=(await f.text()).split(/\r?\n/).filter(s=>s.trim()).map(s=>s.split('\t').map(x=>x.trim()))
+ if(incoming.some(r=>r.length!==3||r.some(x=>!x)))return say('导入失败：每行需要三列完整内容（分类、原词、译法），用制表符分隔。',true)
+ const identity=r=>(r[0].startsWith('点位·')?r[0]+'::':'')+norm(r[1].split('|')[0])
+ let merged=new Map(rows.map(r=>[identity(r),r]));for(let r of incoming)merged.set(identity(r),r)
+ if(merged.size>3000)return say('导入失败：合并后超过 3000 条。',true)
+ rows=[...merged.values()];edit();groups();draw()
+}
+$('save').onclick=async()=>{
+ if(!rev)return
+ if(rows.some(r=>r.some(s=>!s.trim()||/[\t\r\n]/.test(s))))return say('请填写完整词条，或删除空行。',true)
+ const payload=text()
+ try{const r=await fetch('/api',{method:'POST',headers,body:JSON.stringify({op:'glossary_save',text:payload,rev})});if(!r.ok)return say('保存失败：'+(await r.text())+'。如果词库已在别处修改，请先「导出」备份你的修改，再刷新页面。',true);rev=(await r.json()).rev;dirty=text()!==payload;groups();say(dirty?'仍有未保存修改':'已保存')}catch{say('无法连接本地服务，修改还没有保存。',true)}
+}
+window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}}
+fetch('/api/glossary',{headers}).then(r=>r.json()).then(d=>{cs=d.preset;rows=d.rows;rev=d.rev;groups();lookup();draw()}).catch(()=>say('加载失败，请刷新页面。',true))
+</script></html>

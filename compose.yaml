@@ -1,0 +1,28 @@
+services:
+  app:
+    build:
+      context: .
+      target: release
+    image: panthersub:1.2.0
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PORT:-8765}:${PORT:-8765}"
+    environment:
+      PORT: "${PORT:-8765}"
+      GEMINI_MODEL: "${GEMINI_MODEL:-}"
+      AUTO_PUBLISH: "${AUTO_PUBLISH:-NO}"
+      BILI_TID: "${BILI_TID:-}"
+      BILI_TAGS: "${BILI_TAGS:-中文字幕}"
+    volumes:
+      - state:/data
+      - ./inbox:/app/inbox:ro
+      - ./config:/config:ro
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,mode=1777,size=1024m
+volumes:
+  state:

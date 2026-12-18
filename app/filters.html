@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>视频筛选 · PantherSub</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f3ef;color:#20211d;font:15px/1.6 system-ui,sans-serif}
+main{max-width:960px;margin:auto;padding:40px 20px}a{color:inherit}header{font:600 12px monospace;letter-spacing:.15em}
+h1{margin:12px 0 0;font-size:28px}h2{font-size:18px;margin:0 0 14px}p,small,header{color:#605f58}
+section{border:1px solid #dbd9d0;background:#fffefa;padding:22px;border-radius:15px}
+.grid,.pair{display:grid;grid-template-columns:1.45fr 1fr;gap:16px;align-items:start}.pair{grid-template-columns:1fr 1fr}
+label{display:block;margin-bottom:17px;font-weight:550}input,textarea,select,button{font:inherit;color:inherit;background:transparent;border:1px solid #cccac2;border-radius:8px;padding:9px 11px}
+textarea,input:not([type=checkbox]),select{display:block;width:100%;margin-top:5px;font-weight:400}textarea{resize:vertical}button{cursor:pointer;font-weight:600}
+button:disabled{opacity:.5;cursor:wait}input[type=checkbox]{accent-color:#20765a;width:18px;height:18px;vertical-align:middle}
+#save{background:#20211d;color:white;width:100%}output{display:block;margin-top:14px;color:#187257;overflow-wrap:anywhere}.bad{color:#ac4027}small{display:block;margin-bottom:15px}
+@media(max-width:730px){.grid{grid-template-columns:1fr}main{padding:20px 14px}}
+@media(prefers-color-scheme:dark){body{color-scheme:dark;background:#131312;color:#ebe9e3}section{background:#1a1a18;border-color:#45433f}header,p,small{color:#bbb9b0}button,input,select,textarea{border-color:#555}#save{background:#eee;color:#141412}output{color:#8adcbf}.bad{color:#ffa191}}
+</style>
+<main><header><a href="/">PANTHERSUB</a>　/　FILTERS</header>
+<h1>视频筛选</h1><p>在下载前筛选所有订阅频道的新视频。不会处理历史视频、已排队的任务或本地文件。</p>
+<div class="grid"><section>
+<label><input id="enabled" type="checkbox"> 启用自动筛选</label>
+<div class="pair"><label>视频类型<select id="kind"><option value="all">不限类型</option><option value="videos">普通视频</option><option value="shorts">Shorts</option></select></label>
+<label>包含方式<select id="mode"><option value="any">包含任意词</option><option value="all">包含全部词</option></select></label></div>
+<label>标题包含<textarea rows="3" id="include" placeholder="例如：访谈，播客，Interview"></textarea></label>
+<label>标题排除<textarea rows="2" id="exclude" placeholder="例如：直播回放，预告"></textarea></label>
+<small>逗号或换行分隔，不区分大小写。留空不限，排除词优先。</small>
+<div class="pair"><label>最短（秒）<input type="number" min="0" max="604800" id="minimum"></label><label>最长（秒）<input type="number" min="0" max="604800" id="maximum"></label></div>
+<small>0 表示不限。启用时长限制后，未知时长的视频会被跳过。</small>
+<button disabled id="save">保存设置</button><output id="state" role="status"></output></section>
+<section><h2>试筛一条视频</h2><small>使用左侧尚未保存的规则，不下载、不调用 AI、不创建任务。</small>
+<label>测试标题<input id="title" maxlength="400" placeholder="例：摄影师访谈 · 第三期"></label>
+<label>类型<select id="sample"><option value="videos">普通视频</option><option value="shorts">Shorts</option></select></label>
+<label>时长（秒）<input type="number" min="0" id="duration" placeholder="未知"></label>
+<button disabled id="preview">查看结果</button><output id="result" role="status"></output>
+<p>通过规则不等于自动投稿。频道权限、严格审核和画质要求仍然有效。</p><a href="/#screen">查看筛选记录 →</a></section></div></main>
+<script>
+const $=id=>document.getElementById(id)
+let rev
+const tell=(id,msg,bad=false)=>{$(id).textContent=msg;$(id).className=bad?'bad':''}
+async function api(op,body={}){
+ const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json','X-Token':'CSRF_TOKEN'},body:JSON.stringify({op,...body})})
+ if(!r.ok)throw Error(await r.text())
+ return r.json()
+}
+function rules(){
+ const words=id=>$(id).value.split(/[,，\n]/).map(s=>s.trim()).filter(Boolean)
+ return {enabled:$('enabled').checked,mode:$('mode').value,kind:$('kind').value,minimum:Number($('minimum').value),maximum:Number($('maximum').value),include:words('include'),exclude:words('exclude')}
+}
+api('rules_get').then(d=>{
+ for(const [k,v] of Object.entries(d.rules)){
+  if(k==='enabled')$(k).checked=v
+  else $(k).value=Array.isArray(v)?v.join('\n'):v
+ }
+ rev=d.rev;$('save').disabled=$('preview').disabled=false
+}).catch(e=>tell('state',e.message,true))
+document.oninput=e=>{tell('result','');if(e.target.closest('section').contains($('save')))tell('state','尚未保存')}
+$('save').onclick=async()=>{
+ const r=rules();$('save').disabled=true
+ try{rev=(await api('rules_save',{rules:r,rev})).rev;tell('state',JSON.stringify(rules())!==JSON.stringify(r)?'仍有未保存的修改':r.enabled?'已保存 · 筛选已开启':'已保存 · 筛选已关闭')}
+ catch(e){tell('state',e.message,true)}finally{$('save').disabled=false}
+}
+$('preview').onclick=async()=>{
+ try{
+  const r=rules(),d=await api('rules_preview',{rules:r,title:$('title').value,kind:$('sample').value,duration:$('duration').valueAsNumber})
+  tell('result',d.reason?'跳过 · '+d.reason:r.enabled?'通过 · 满足筛选规则':'筛选未启用 · 放行',!!d.reason)
+ }catch(e){tell('result',e.message,true)}
+}
+</script></html>
