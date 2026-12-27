@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory() as td:
         auth='Basic '+base64.b64encode(b'admin:'+pw).decode()
         state=json.loads(read('/api',auth))
         assert not any(state[k] for k in ['jobs','channels','screenings','files','live','ai'])
-        assert b'PantherSub' in read('/',auth)
+        assert b'SubFinch' in read('/',auth)
         assert b'CSRF_TOKEN' not in read('/glossary',auth)
         print('HTTP 200/401, private credentials, no feeds, jobs, API key or upload: OK')
     finally:

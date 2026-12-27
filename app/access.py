@@ -84,7 +84,7 @@ def check(handler, expected):
     if valid(handler.headers.get('Authorization','').encode('latin1'),expected):
         return True
     handler.send_response(401)
-    handler.send_header('WWW-Authenticate','Basic realm="PantherSub", charset="UTF-8"')
+    handler.send_header('WWW-Authenticate','Basic realm="SubFinch", charset="UTF-8"')
     handler.send_header('Cache-Control','no-store')
     handler.send_header('Content-Length','0')
     handler.end_headers()

@@ -1,4 +1,4 @@
-import os, access
+import os, access, base64
 os.umask(0o077)
 import media_filter,video_rules
 import glossary
@@ -9,6 +9,11 @@ import sqlite3,threading,secrets,datetime,html
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from contextlib import closing
 ROOT=Path(__file__).resolve().parent
+ICON='data:image/svg+xml;base64,'+base64.b64encode((ROOT/'subfinch.svg').read_bytes()).decode('ascii')
+
+def template(name):
+    return (ROOT/name).read_text().replace('SUBFINCH_ICON',ICON)
+
 DATA=Path(os.getenv('DATA','data')).resolve()
 DATA.mkdir(exist_ok=True)
 TOKEN=secrets.token_hex(24)
@@ -273,16 +278,16 @@ class Handler(BaseHTTPRequestHandler):
         if self.path=='/healthz':return self.send(b'{"ok":true}')
         auth=access.credentials(DATA)
         if auth is None and self.command=='GET' and self.path in ('/','/setup','/filters','/glossary'):
-            page=(ROOT/'setup.html').read_text().replace('SETUP_TOKEN',access.SETUP_TOKEN)
+            page=template('setup.html').replace('SETUP_TOKEN',access.SETUP_TOKEN)
             return self.send(page.encode(),'text/html;charset=utf-8')
         if not access.check(self,auth):return
         if self.path=='/filters':
-            return self.send((ROOT/'filters.html').read_text().replace('CSRF_TOKEN',TOKEN).encode(),'text/html;charset=utf-8')
-        if self.path=='/glossary':return self.send((ROOT/'glossary.html').read_text().replace('CSRF_TOKEN',TOKEN).encode(),'text/html;charset=utf-8')
+            return self.send(template('filters.html').replace('CSRF_TOKEN',TOKEN).encode(),'text/html;charset=utf-8')
+        if self.path=='/glossary':return self.send(template('glossary.html').replace('CSRF_TOKEN',TOKEN).encode(),'text/html;charset=utf-8')
         if self.path=='/api/glossary':
             if self.headers.get('X-Token')!=TOKEN:return self.send_error(403)
             return glossary.serve(self)
-        if self.path=='/':return self.send((ROOT/'index.html').read_text().replace('CSRF_TOKEN',TOKEN).encode(),'text/html;charset=utf-8')
+        if self.path=='/':return self.send(template('index.html').replace('CSRF_TOKEN',TOKEN).encode(),'text/html;charset=utf-8')
         if self.path in ('/bili/status','/bili/qr'):
             if self.headers.get('X-Token')!=TOKEN:return self.send_error(403)
             if self.path=='/bili/status':return self.send(json.dumps(bili.state()).encode())

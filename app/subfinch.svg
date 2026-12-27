@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="512" height="512">
+  <defs>
+    <linearGradient id="sf-top" x1="0" y1="1" x2=".72" y2="0">
+      <stop stop-color="#BA3514"/><stop offset=".6" stop-color="#E9531D"/><stop offset="1" stop-color="#DC4717"/>
+    </linearGradient>
+    <linearGradient id="sf-tail" x1="0" y1=".75" x2="1" y2=".35">
+      <stop stop-color="#EE5520"/><stop offset=".62" stop-color="#E84C18"/><stop offset="1" stop-color="#B43412"/>
+    </linearGradient>
+    <linearGradient id="sf-fold" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#F15B22"/><stop offset="1" stop-color="#DB4517"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sf-tail)" d="M47 240Q47 238 50 237L189 199 257 242 49 301Q47 302 47 299Z"/>
+  <path fill="url(#sf-top)" d="M47 91Q47 86 52 84L181 17Q184 15 187 17L281 69 171 133 47 113Z"/>
+  <path fill="#FFFCF7" d="M113 125C153 112 150 47 198 47C216 47 226 60 245 67C220 76 228 88 215 109L188 151Z"/>
+  <circle cx="208" cy="68" r="10" fill="#211D1B"/>
+  <path fill="url(#sf-fold)" d="M47 91Q47 84 56 88L254 178Q257 179 257 182V242L49 154Q47 153 47 151Z"/>
+</svg>

@@ -6,9 +6,9 @@ RUN --mount=type=bind,source=assets,target=/assets --mount=type=bind,source=fetc
 ENV PATH="/opt/tools:${PATH}" DATA=/data HOME=/data BIND=0.0.0.0 PORT=8765 LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 DENO_NO_UPDATE_CHECK=1
 WORKDIR /app
 RUN groupadd -g 10001 panther && useradd --no-log-init -u 10001 -g panther -d /data -s /usr/sbin/nologin panther && install -d -m 0700 -o 10001 -g 10001 /data && mkdir -p /app/inbox /config /app/fonts
-COPY LICENSE NOTICE.md /usr/share/doc/panthersub/
-COPY licenses/ /usr/share/doc/panthersub/licenses/
-COPY --chmod=0644 app/video_rules.py app/filters.html app/setup.html app/access.py app/app.py app/bili_login.py app/glossary.py app/local_speech.py app/media_filter.py app/pipeline.py app/public_config.py app/smart.py app/subtitle_review.py app/task_progress.py app/white_subtitles.py app/index.html app/glossary.html app/glossary.tsv /app/
+COPY LICENSE NOTICE.md /usr/share/doc/subfinch/
+COPY licenses/ /usr/share/doc/subfinch/licenses/
+COPY --chmod=0644 app/subfinch.svg app/video_rules.py app/filters.html app/setup.html app/access.py app/app.py app/bili_login.py app/glossary.py app/local_speech.py app/media_filter.py app/pipeline.py app/public_config.py app/smart.py app/subtitle_review.py app/task_progress.py app/white_subtitles.py app/index.html app/glossary.html app/glossary.tsv /app/
 COPY app/fonts/NotoSansCJKsc-Medium.otf app/fonts/LICENSE /app/fonts/
 RUN chmod 0755 /app/fonts && chmod 0644 /app/fonts/*
 USER 10001:10001

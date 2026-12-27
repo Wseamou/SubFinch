@@ -234,3 +234,14 @@ class Tests(unittest.TestCase):
         pipeline.configure('','gemini-b')
         self.assertEqual(pipeline.MODEL,'gemini-b')
         self.assertEqual(pipeline.KEY,'test-only-never-sent')
+
+class SubFinchBrand(unittest.TestCase):
+ def test_pages(self):
+    import base64,xml.etree.ElementTree as ET
+    self.assertTrue(ET.fromstring(base64.b64decode(app.ICON.split(',')[1])).tag.endswith('svg'))
+    for page in ('setup','index','glossary','filters'):
+        html=app.template(page+'.html')
+        self.assertIn('SubFinch',html)
+        self.assertIn(app.ICON,html)
+        self.assertNotIn('SUBFINCH_ICON',html)
+        self.assertNotIn('panthersub',html.lower())

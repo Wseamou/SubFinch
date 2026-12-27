@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>通用词库 · PantherSub</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>通用词库 · SubFinch</title><link rel="icon" type="image/svg+xml" href="SUBFINCH_ICON">
 <!--
   通用词库 · 评审修订版（基于 source/glossary.html.txt）。备注编号对应 CHANGES.md。
   [UI-03] 使用主站的颜色 token（v3 纸色 / 墨色），跟随主站明暗主题
@@ -7,7 +7,7 @@
   数据格式、接口（/api/glossary、glossary_save + rev）、导入合并规则都没有改。
 -->
 <style>
-/* PantherSub v3 · 与主站同一套纸色 / 墨色 token */
+/* SubFinch v3 · 与主站同一套纸色 / 墨色 token */
 *{box-sizing:border-box}
 body{--bg:#f4f3ef;--p:#fbfaf7;--edge:#dfddd6;--line:#cbc8bf;--ink:#1b1b19;--dim:#63615a;--primary:#1b1b19;--primary-ink:#f4f3ef;--warn:#8a5207;--bad:#b0271d;--mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
 margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
@@ -25,14 +25,14 @@ button{cursor:pointer}button:hover{border-color:var(--ink)}
 #q{flex:1;min-width:180px}#state{margin-top:8px;color:var(--warn)}#state.err{color:var(--bad)}#count{font-family:var(--mono)}
 #hit{white-space:pre-line;font-size:13px;color:var(--dim);margin-top:6px}details{padding:12px 0}summary{cursor:pointer;font-size:13px}#example{width:100%}
 @media(max-width:640px){main{padding:20px 14px}.row input:nth-child(3){flex-basis:75%}.row{padding:12px 0}button{padding:8px}}
-/* PantherSub motion v3 */
+/* SubFinch motion v3 */
 @media (prefers-reduced-motion:no-preference){
  @keyframes ps-in{from{opacity:0}to{opacity:1}}
  button,select,input,.row{transition:background-color .12s,border-color .12s,color .12s}
  .row.added{animation:ps-in .16s ease-out}
 }
 </style><body><script>/* [UI-03] 与主站共用 localStorage.theme；没选过时跟随系统 */(function(){var t;try{t=localStorage.theme}catch(e){}document.body.className=(t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)?'dark':''})()</script>
-<main><span class="crumb">PANTHERSUB　/　TERMS</span><h1>通用词库</h1>
+<main><span class="crumb">SubFinch　/　TERMS</span><h1>通用词库</h1>
 <p>每行依次为分类、原词和推荐译法。多个原词用 | 分隔。可自定义分类，例如科技、旅行、人名。空词库不附加术语。切换模板会替换编辑区，保存后才生效。</p>
 <details open><summary>试查一句话 · 不调用 API</summary>
 <input id="example" aria-label="试查句子" value="How does machine learning work?"><div id="hit" role="status"></div></details>
@@ -79,7 +79,7 @@ function draw(){
 }
 $('q').oninput=$('group').onchange=draw;$('example').oninput=lookup
 $('add').onclick=()=>{rows.unshift([$('group').value||'通用','','']);$('group').value=$('q').value='';edit();draw();$('list').firstElementChild.classList.add('added');$('list').querySelectorAll('input')[1].focus()}
-$('exportBtn').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+text()],{type:'text/plain;charset=utf-8'}));a.download='PantherSub-terms.tsv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$('exportBtn').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+text()],{type:'text/plain;charset=utf-8'}));a.download='SubFinch-terms.tsv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 $('importBtn').onclick=()=>$('file').click()
 $('file').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;e.target.value='';if(f.size>500000)return say('导入失败：文件过大（上限约 500 KB）。',true)

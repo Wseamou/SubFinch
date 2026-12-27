@@ -50,3 +50,4 @@
 !/tests/test_generic.py
 
 !app/setup.html
+!app/subfinch.svg

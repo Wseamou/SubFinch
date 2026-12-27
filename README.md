@@ -1,6 +1,18 @@
-# PantherSub
+<img src="app/subfinch.svg" alt="" width="84">
+
+# SubFinch
+
+原 PantherSub · [下载 v1.3.0 源码](https://github.com/Wseamou/SubFinch/releases/tag/v1.3.0) · [MIT 许可证](LICENSE)
 
 自托管的多领域视频中文字幕工具。支持本地 MP4、YouTube 频道监控、多语种自动识别、简体中文翻译、原声复核、字幕压制，以及可选的 B 站转载投稿。默认使用空白通用词库，可导入领域术语或选用附带的 CS2 模板。面向有权处理、转载的内容，**默认没有订阅、没有凭据、不自动投稿**。
+
+## 从 PantherSub 升级
+
+v1.3.0 更换项目名、折纸雀鸟图标及本地镜像名（`subfinch:1.3.0`），不改变数据格式、端口或任务策略。本次为开源版品牌更新，不包含私有服务器的专用部署配置。
+
+**请保留原 Compose 项目名**，否则 Compose 可能创建一个全新的空数据卷。先在原目录用 `docker compose ls` 确认项目名，备份原数据卷、配置和素材。待任务空闲后在原目录运行 `docker compose stop`，将新版源码放在原目录并保留 `.env`、`config/`、`inbox/`，再按下方步骤启动。如果改了目录名称，在新目录用 `docker compose -p 原项目名 up -d --build`（替换为实际名称）。若意外出现首次设置页，请先检查项目名和挂载，不要删除旧卷。
+
+Git 用户可以运行 `git remote set-url origin https://github.com/Wseamou/SubFinch.git` 更新地址。
 
 ## 1. 启动
 
@@ -62,7 +74,7 @@ docker compose up -d --build
 
 ```sh
 docker compose config --quiet
-docker build --target verify -t panthersub-check .
+docker build --target verify -t subfinch-check .
 docker compose ps
 docker compose logs --tail=50 app
 ```

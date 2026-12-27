@@ -3,7 +3,7 @@ services:
     build:
       context: .
       target: release
-    image: panthersub:1.2.0
+    image: subfinch:1.3.0
     init: true
     restart: unless-stopped
     ports:
